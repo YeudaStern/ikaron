@@ -86,6 +86,14 @@ export const ECONOMY_COSTS = {
   TRANSFER_FEE_RATE: 0.05,
   TRANSFER_MIN_FEE: 5,
   PVP_SYSTEM_FEE_RATE: 0.1,
+  DAILY_CLAIM_COINS_CAP: 150,
+  DAILY_CLAIM_GEMS_CAP: 2,
+  DONATION_MIN_COINS: 20,
+  DONATION_MAX_COINS: 1000,
+  DONATION_MIN_GEMS: 1,
+  DONATION_MAX_GEMS: 20,
+  DONATION_COINS_PER_BONUS_GEM: 100,
+  DONATION_COINS_BONUS_PER_GEM: 40,
 };
 
 export interface Level {
@@ -152,6 +160,24 @@ export interface CoinTransferRecord {
   timestamp: number;
 }
 
+export type DonationCurrency = 'coins' | 'gems';
+
+export interface CommunityDonation {
+  id: string;
+  donorUid: string;
+  donorName: string;
+  donorAvatar: string;
+  donorRankLabel: string;
+  currency: DonationCurrency;
+  originalAmount: number;
+  remainingAmount: number;
+  note?: string;
+  status: 'open' | 'empty';
+  claimsCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -165,6 +191,15 @@ export interface UserProfile {
   dailyTransferDay?: number; // UTC day index Math.floor(ms / 86400000)
   lastTransferTargetUid?: string;
   lastTransferAmount?: number;
+  generosityPoints?: number;
+  totalCoinsDonated?: number;
+  totalGemsDonated?: number;
+  dailyClaimedCoins?: number;
+  dailyClaimedGems?: number;
+  dailyClaimDate?: string; // YYYY-MM-DD
+  dailyClaimDay?: number; // UTC day index Math.floor(ms / 86400000)
+  lastDonationId?: string;
+  lastClaimDonationId?: string;
   currentLevel: number;
   completedLevels: Record<number, CompletedLevelRecord>;
   totalWins: number;
@@ -212,7 +247,7 @@ export interface MultiplayerRoom {
   updatedAt: number;
 }
 
-export type AppTab = 'home' | 'levels' | 'online' | 'profile';
+export type AppTab = 'home' | 'levels' | 'community' | 'online' | 'profile';
 
 export const PRESET_AVATARS: { id: string; emoji: string; label: string; bg: string }[] = [
   { id: 'owl', emoji: '🦉', label: 'ינשוף חכם', bg: 'from-indigo-500 to-violet-600' },

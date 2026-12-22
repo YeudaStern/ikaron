@@ -1,9 +1,14 @@
 import {
+  collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
 import { getLevelById } from '../data/levels';
@@ -228,6 +233,43 @@ export function subscribeToPvPRoom(
     ch?.close();
     window.removeEventListener('storage', onStorage);
   };
+}
+
+export function subscribeToOpenRooms(
+  callback: (rooms: MultiplayerRoom[]) => void
+): () => void {
+  if (isFirebaseConfigured && db) {
+    const q = query(
+      collection(db, 'rooms'),
+      where('status', '==', 'waiting'),
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    );
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) => d.data() as MultiplayerRoom);
+        callback(list);
+      },
+      (err) => {
+        console.warn('Failed subscribing to open rooms:', err);
+        const local = Object.values(loadLocalRooms())
+          .filter((r) => r.status === 'waiting')
+          .sort((a, b) => b.createdAt - a.createdAt);
+        callback(local);
+      }
+    );
+  }
+
+  const emit = () => {
+    const local = Object.values(loadLocalRooms())
+      .filter((r) => r.status === 'waiting')
+      .sort((a, b) => b.createdAt - a.createdAt);
+    callback(local);
+  };
+  emit();
+  const timer = setInterval(emit, 2000);
+  return () => clearInterval(timer);
 }
 
 export function buildWhatsAppInviteUrl(room: MultiplayerRoom): string {

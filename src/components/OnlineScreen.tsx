@@ -25,6 +25,7 @@ import {
   computePotBreakdown,
   createPvPRoom,
   joinPvPRoom,
+  subscribeToOpenRooms,
   subscribeToPvPRoom,
   updatePvPRoom,
 } from '../services/multiplayerService';
@@ -43,9 +44,10 @@ const TURN_TIMEOUT_SEC = 45;
 
 interface OnlineScreenProps {
   initialRoomCode?: string | null;
+  onGoToCommunity?: () => void;
 }
 
-export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) => {
+export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onGoToCommunity }) => {
   const { user, adjustBalances } = useAuth();
   const soundOn = user?.soundEnabled ?? true;
 
@@ -53,6 +55,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
   const [buyIn, setBuyIn] = useState(100);
   const [maxPlayers, setMaxPlayers] = useState(2);
   const [joinCode, setJoinCode] = useState(initialRoomCode || '');
+  const [openRooms, setOpenRooms] = useState<MultiplayerRoom[]>([]);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [room, setRoom] = useState<MultiplayerRoom | null>(null);
   const [isSpectator, setIsSpectator] = useState(false);
@@ -74,6 +77,12 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
   useEffect(() => {
     if (initialRoomCode) setJoinCode(initialRoomCode);
   }, [initialRoomCode]);
+
+  useEffect(() => {
+    if (activeRoomCode) return;
+    const unsub = subscribeToOpenRooms((list) => setOpenRooms(list));
+    return () => unsub();
+  }, [activeRoomCode]);
 
   useEffect(() => {
     if (!activeRoomCode) {
@@ -197,12 +206,11 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
     }
   };
 
-  const handleJoinRoom = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const joinRoomByCode = async (targetCode: string) => {
     setLobbyError(null);
     setBusy(true);
     try {
-      const { room: joined, role, buyInRequired } = await joinPvPRoom(user, joinCode);
+      const { room: joined, role, buyInRequired } = await joinPvPRoom(user, targetCode);
       if (buyInRequired > 0) {
         await adjustBalances(-buyInRequired, 0);
       }
@@ -218,6 +226,11 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleJoinRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await joinRoomByCode(joinCode);
   };
 
   const handleHostManualStart = async () => {
@@ -407,10 +420,18 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
               מרוץ בזמן אמת על הקופה + מצב צופים למצטרפים מאוחרים
             </p>
           </div>
-          <div className="glass-card px-3 py-1.5 rounded-2xl text-xs font-black text-amber-500 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfx.click(soundOn);
+              onGoToCommunity?.();
+            }}
+            className="glass-card px-3 py-1.5 rounded-2xl text-xs font-black text-amber-500 flex items-center gap-1 hover:border-amber-500/50 active:scale-95 transition-all"
+            title="הוסף / משוך מטבעות בבנק הקהילה"
+          >
             <Coins className="w-4 h-4" />
             {user.coins}
-          </div>
+          </button>
         </div>
 
         {lobbyError && (
@@ -418,6 +439,92 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
             {lobbyError}
           </div>
         )}
+
+        {/* Live Open Rooms (First-Come-First-Served, No Host Approval Required) */}
+        <div className="glass-card rounded-3xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-black text-sm flex items-center gap-2">
+              <Users className="w-4 h-4 text-emerald-500" />
+              חדרים פתוחים להצטרפות מיידית
+            </h2>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+              {openRooms.length} פתוחים
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            כל הקודם זוכה — ההצטרפות לחדר עם מקום פנוי היא מיידית ללא צורך באישור הפותח.
+          </p>
+
+          {openRooms.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/50 text-center text-xs text-slate-500 dark:text-slate-400">
+              אין כרגע חדרים ממתינים. פתחו חדר חדש למטה כדי להתחיל!
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {openRooms.map((openRoom) => {
+                const spotsLeft = Math.max(0, openRoom.maxPlayers - openRoom.players.length);
+                const alreadyIn = openRoom.players.some((p) => p.uid === user.uid);
+                const hostPlayer = openRoom.players[0];
+                const canAfford = alreadyIn || user.coins >= openRoom.buyInCoins;
+                const canJoinAsPlayer = alreadyIn || (spotsLeft > 0 && canAfford);
+
+                return (
+                  <div
+                    key={openRoom.code}
+                    className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-black font-mono text-indigo-500">#{openRoom.code}</span>
+                        <span className="text-xs font-bold truncate">
+                          {hostPlayer?.displayName || 'מארח'}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            spotsLeft > 0
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                              : 'bg-slate-500/15 text-slate-500'
+                          }`}
+                        >
+                          {openRoom.players.length}/{openRoom.maxPlayers} ·{' '}
+                          {spotsLeft > 0 ? `נותרו ${spotsLeft} מקומות` : 'מלא'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                        <span>כניסה: {openRoom.buyInCoins} 🪙</span>
+                        <span>·</span>
+                        <span className="text-amber-500 font-bold">קופה: {openRoom.potCoins} 🪙</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busy || (!alreadyIn && spotsLeft > 0 && !canAfford)}
+                      onClick={() => joinRoomByCode(openRoom.code)}
+                      className={`shrink-0 min-h-10 px-3.5 rounded-xl text-xs font-black transition-all active:scale-95 disabled:opacity-50 ${
+                        alreadyIn
+                          ? 'bg-indigo-500 text-white'
+                          : canJoinAsPlayer
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-white shadow'
+                          : spotsLeft === 0
+                          ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          : 'bg-rose-500/15 text-rose-500'
+                      }`}
+                    >
+                      {alreadyIn
+                        ? 'חזור לחדר'
+                        : spotsLeft === 0
+                        ? 'צפה'
+                        : canAfford
+                        ? 'הצטרף מיד'
+                        : 'אין מספיק 🪙'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Create Room Config Card */}
         <div className="glass-card rounded-3xl p-5 space-y-4">

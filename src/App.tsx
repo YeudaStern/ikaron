@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { WifiOff } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { LevelsScreen } from './components/LevelsScreen';
+import { CommunityBankScreen } from './components/CommunityBankScreen';
 import { GameScreen } from './components/GameScreen';
 import { OnlineScreen } from './components/OnlineScreen';
 import { ProfileScreen } from './components/ProfileScreen';
@@ -13,6 +14,11 @@ import { LoadingSpinner } from './components/LoadingSpinner';
 import { getLevelById } from './data/levels';
 import type { AppTab } from './types/game';
 
+interface NavState {
+  tab: AppTab;
+  levelId: number | null;
+}
+
 const AppShell: React.FC = () => {
   const { user, loading } = useAuth();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -20,6 +26,51 @@ const AppShell: React.FC = () => {
   const [inviteRoomCode, setInviteRoomCode] = useState<string | null>(null);
   const [emailPasswordCode, setEmailPasswordCode] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const navRef = useRef<NavState>({ tab: 'home', levelId: null });
+
+  const navigateTo = useCallback((nextTab: AppTab, nextLevelId: number | null = null) => {
+    const prev = navRef.current;
+    if (prev.tab === nextTab && prev.levelId === nextLevelId) return;
+    navRef.current = { tab: nextTab, levelId: nextLevelId };
+    setActiveTab(nextTab);
+    setActiveLevelId(nextLevelId);
+    try {
+      window.history.pushState({ tab: nextTab, levelId: nextLevelId }, '');
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, []);
+
+  // Phone / browser Back button navigates back inside the app instead of exiting
+  useEffect(() => {
+    try {
+      window.history.replaceState({ tab: 'home', levelId: null }, '');
+    } catch {
+      // Ignore
+    }
+
+    const onPopState = (ev: PopStateEvent) => {
+      const state = ev.state as NavState | null;
+      if (state && typeof state.tab === 'string') {
+        navRef.current = { tab: state.tab, levelId: state.levelId ?? null };
+        setActiveTab(state.tab);
+        setActiveLevelId(state.levelId ?? null);
+        return;
+      }
+      // Fallback: step back from level -> current tab -> home
+      const cur = navRef.current;
+      if (cur.levelId !== null) {
+        navRef.current = { tab: cur.tab, levelId: null };
+        setActiveLevelId(null);
+      } else if (cur.tab !== 'home') {
+        navRef.current = { tab: 'home', levelId: null };
+        setActiveTab('home');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Detect WhatsApp room deep-link (?room=CODE) & email password-change link (?action=change-password&code=XXXXXX)
   useEffect(() => {
@@ -27,7 +78,7 @@ const AppShell: React.FC = () => {
     const code = params.get('room');
     if (code && code.trim().length >= 4) {
       setInviteRoomCode(code.trim().toUpperCase());
-      setActiveTab('online');
+      navigateTo('online', null);
     }
     const action = params.get('action');
     const pwdCode = params.get('code');
@@ -35,9 +86,9 @@ const AppShell: React.FC = () => {
       if (pwdCode && /^\d{6}$/.test(pwdCode)) {
         setEmailPasswordCode(pwdCode);
       }
-      setActiveTab('profile');
+      navigateTo('profile', null);
     }
-  }, []);
+  }, [navigateTo]);
 
   useEffect(() => {
     const goOffline = () => setIsOffline(true);
@@ -65,8 +116,7 @@ const AppShell: React.FC = () => {
   const activeLevel = activeLevelId ? getLevelById(activeLevelId) : null;
 
   const handleTabChange = (tab: AppTab) => {
-    setActiveLevelId(null);
-    setActiveTab(tab);
+    navigateTo(tab, null);
   };
 
   return (
@@ -92,8 +142,9 @@ const AppShell: React.FC = () => {
                 <GameScreen
                   key={activeLevel.id}
                   level={activeLevel}
-                  onBack={() => setActiveLevelId(null)}
-                  onNextLevel={(nextId) => setActiveLevelId(nextId)}
+                  onBack={() => navigateTo(activeTab, null)}
+                  onNextLevel={(nextId) => navigateTo(activeTab, nextId)}
+                  onGoToCommunity={() => navigateTo('community', null)}
                 />
               </motion.div>
             ) : (
@@ -106,15 +157,23 @@ const AppShell: React.FC = () => {
               >
                 {activeTab === 'home' && (
                   <HomeScreen
-                    onPlayLevel={(id) => setActiveLevelId(id)}
-                    onGoToOnline={() => setActiveTab('online')}
-                    onGoToLevels={() => setActiveTab('levels')}
+                    onPlayLevel={(id) => navigateTo('home', id)}
+                    onGoToOnline={() => navigateTo('online', null)}
+                    onGoToLevels={() => navigateTo('levels', null)}
+                    onGoToProfile={() => navigateTo('profile', null)}
+                    onGoToCommunity={() => navigateTo('community', null)}
                   />
                 )}
                 {activeTab === 'levels' && (
-                  <LevelsScreen onSelectLevel={(id) => setActiveLevelId(id)} />
+                  <LevelsScreen onSelectLevel={(id) => navigateTo('levels', id)} />
                 )}
-                {activeTab === 'online' && <OnlineScreen initialRoomCode={inviteRoomCode} />}
+                {activeTab === 'community' && <CommunityBankScreen />}
+                {activeTab === 'online' && (
+                  <OnlineScreen
+                    initialRoomCode={inviteRoomCode}
+                    onGoToCommunity={() => navigateTo('community', null)}
+                  />
+                )}
                 {activeTab === 'profile' && <ProfileScreen initialPasswordCode={emailPasswordCode} />}
               </motion.div>
             )}

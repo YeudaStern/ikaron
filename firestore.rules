@@ -19,6 +19,15 @@ rules_version = '2';
 //   - dailyTransferDay: int (optional, >= 0, UTC day index bound to server clock; omitted on create)
 //   - lastTransferTargetUid: string (optional, 1..128 chars, binds atomic transfer to 1 recipient)
 //   - lastTransferAmount: int (optional, 10..500, binds atomic transfer amount)
+//   - generosityPoints: int (optional, >= 0, monotonic on update; omitted on create)
+//   - totalCoinsDonated: int (optional, >= 0, monotonic on update; omitted on create)
+//   - totalGemsDonated: int (optional, >= 0, monotonic on update; omitted on create)
+//   - dailyClaimedCoins: int (optional, 0..150, non-decreasing same day; omitted on create)
+//   - dailyClaimedGems: int (optional, 0..2, non-decreasing same day; omitted on create)
+//   - dailyClaimDate: string (optional, YYYY-MM-DD, monotonic; omitted on create)
+//   - dailyClaimDay: int (optional, >= 0, UTC day index in [prev, currentUtcDay()]; omitted on create)
+//   - lastDonationId: string (optional, 1..128 chars, binds atomic donation create to 1 donation; omitted on create)
+//   - lastClaimDonationId: string (optional, 1..128 chars, binds atomic donation claim to 1 donation; omitted on create)
 //   - currentLevel: number (required, 1..500; initial 1 on create)
 //   - completedLevels: map (required, size <= 500; empty on create)
 //   - totalWins: number (required, 0..1000000; initial 0 on create)
@@ -52,6 +61,23 @@ rules_version = '2';
 //   - fee: number (required, 5..100)
 //   - timestamp: number (required, > 0)
 //
+// Collection: donations
+// Document ID: {donationId} (client-generated donation ID, 1..128 chars)
+// Fields (PII-free community pool):
+//   - id: string (required, immutable, == donationId, 1..128 chars)
+//   - donorUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - donorName: string (required, immutable, 1..100 chars)
+//   - donorAvatar: string (required, immutable, 1..65536 chars)
+//   - donorRankLabel: string (required, immutable, 1..40 chars)
+//   - currency: string (required, immutable, 'coins' | 'gems')
+//   - originalAmount: int (required, immutable, 20..1000 if coins, 1..20 if gems)
+//   - remainingAmount: int (required, 0..originalAmount; == originalAmount on create)
+//   - note: string (optional, immutable, 0..80 chars)
+//   - status: string (required, 'open' when remainingAmount > 0, 'empty' when 0)
+//   - claimsCount: int (required, >= 0; 0 on create, +1 per claim)
+//   - createdAt: int (required, immutable, > 0, recent on create)
+//   - updatedAt: int (required, > 0, recent on create/update)
+//
 // Collection: rooms
 // Document ID: {roomCode} (5-char uppercase room code, 4..16 chars)
 // Fields:
@@ -81,13 +107,15 @@ rules_version = '2';
 //   - get, list: owner only (isOwner(userId)) — prevents cross-user email PII leaks.
 //   - create:    owner only (uid == userId, safe initial balances & stats).
 //   - update:    (1) owner (immutable: uid, transferCode, createdAt; bounded single-write
-//                    coins <= +2000, gems <= +5, level <= +1, monotonic dailyTransferDate,
-//                    non-decreasing same-day dailyTransferredAmount), OR
+//                    coins <= +2000, gems <= +10, level <= +1, monotonic dailyTransferDate,
+//                    non-decreasing same-day dailyTransferredAmount, monotonic generosityPoints,
+//                    totalCoinsDonated, totalGemsDonated, dailyClaimDate, dailyClaimDay in
+//                    [prev, currentUtcDay()], non-decreasing same-day dailyClaimedCoins/Gems), OR
 //                (2) signed-in sender in an atomic coin transfer transaction
 //                    (mutable: coins [+10..+500], updatedAt only; verified via get/getAfter
 //                    debit on sender's own users/{auth.uid} doc, bound to 1 recipient via
 //                    lastTransferTargetUid/lastTransferAmount/updatedAt and exact daily cap).
-//   - delete:    owner only (isOwner(userId)).
+//   - delete:    denied (prevents resetting dailyClaimDay / dailyTransferDay via self-delete + recreate).
 //
 // transferCodes/{code}:
 //   - get:       any signed-in user (PII-free lookup by exact transfer code).
@@ -105,9 +133,23 @@ rules_version = '2';
 //   - update:    denied (immutable ledger).
 //   - delete:    denied (immutable ledger).
 //
+// donations/{donationId}:
+//   - get, list: any signed-in user (no PII; supports open donations feed query).
+//   - create:    signed-in donor (donorUid == auth.uid, id == donationId, open status,
+//                remainingAmount == originalAmount, claimsCount == 0, recent timestamps,
+//                atomically verified via get/getAfter on users/{auth.uid} for exact
+//                donor debit, totalCoinsDonated/totalGemsDonated increment, and updatedAt).
+//   - update:    signed-in non-donor claiming from an open donation (mutable: remainingAmount,
+//                status, claimsCount, updatedAt only; delta <= 150 coins or <= 2 gems;
+//                claimsCount == prev + 1; recent updatedAt; atomically verified via
+//                get/getAfter on users/{auth.uid} for exact credit, UTC dailyClaimDay,
+//                and daily cap <= 150 coins / <= 2 gems).
+//   - delete:    denied.
+//
 // rooms/{roomCode}:
 //   - get:       any signed-in user (join-by-code; no PII stored in rooms).
-//   - list:      denied (prevents enumerating active rooms and secret rules).
+//   - list:      any signed-in user for waiting rooms only (resource.data.status == 'waiting'),
+//                preventing enumeration of active playing or finished rooms.
 //   - create:    signed-in host (hostUid == auth.uid, waiting status, 1 player).
 //   - update:    (immutable: code, levelId, secretRule, validExamples,
 //                 invalidExamples, buyInCoins, maxPlayers, maxTurns, hostUid, createdAt;
@@ -191,6 +233,9 @@ service cloud.firestore {
           'uid', 'displayName', 'email', 'avatar', 'transferCode',
           'coins', 'gems', 'dailyTransferredAmount', 'dailyTransferDate',
           'dailyTransferDay', 'lastTransferTargetUid', 'lastTransferAmount',
+          'generosityPoints', 'totalCoinsDonated', 'totalGemsDonated',
+          'dailyClaimedCoins', 'dailyClaimedGems', 'dailyClaimDate', 'dailyClaimDay',
+          'lastDonationId', 'lastClaimDonationId',
           'currentLevel', 'completedLevels', 'totalWins', 'totalLosses',
           'hintsUsed', 'currentStreak', 'bestStreak', 'theme',
           'soundEnabled', 'reduceMotion', 'createdAt', 'updatedAt'
@@ -210,6 +255,24 @@ service cloud.firestore {
           || (data.lastTransferTargetUid is string && data.lastTransferTargetUid.size() >= 1 && data.lastTransferTargetUid.size() <= 128))
         && (!('lastTransferAmount' in data)
           || (data.lastTransferAmount is int && data.lastTransferAmount >= 10 && data.lastTransferAmount <= 500))
+        && (!('generosityPoints' in data)
+          || (data.generosityPoints is int && data.generosityPoints >= 0 && data.generosityPoints <= 100000000))
+        && (!('totalCoinsDonated' in data)
+          || (data.totalCoinsDonated is int && data.totalCoinsDonated >= 0 && data.totalCoinsDonated <= 100000000))
+        && (!('totalGemsDonated' in data)
+          || (data.totalGemsDonated is int && data.totalGemsDonated >= 0 && data.totalGemsDonated <= 1000000))
+        && (!('dailyClaimedCoins' in data)
+          || (data.dailyClaimedCoins is int && data.dailyClaimedCoins >= 0 && data.dailyClaimedCoins <= 150))
+        && (!('dailyClaimedGems' in data)
+          || (data.dailyClaimedGems is int && data.dailyClaimedGems >= 0 && data.dailyClaimedGems <= 2))
+        && (!('dailyClaimDate' in data)
+          || isValidDateKey(data.dailyClaimDate))
+        && (!('dailyClaimDay' in data)
+          || (data.dailyClaimDay is int && data.dailyClaimDay >= 0))
+        && (!('lastDonationId' in data)
+          || (data.lastDonationId is string && data.lastDonationId.size() >= 1 && data.lastDonationId.size() <= 128))
+        && (!('lastClaimDonationId' in data)
+          || (data.lastClaimDonationId is string && data.lastClaimDonationId.size() >= 1 && data.lastClaimDonationId.size() <= 128))
         && data.currentLevel is number && data.currentLevel >= 1 && data.currentLevel <= 500
         && data.completedLevels is map && data.completedLevels.size() <= 500
         && data.totalWins is number && data.totalWins >= 0 && data.totalWins <= 1000000
@@ -237,14 +300,23 @@ service cloud.firestore {
         && data.bestStreak == 0
         && !('dailyTransferDay' in data)
         && !('lastTransferTargetUid' in data)
-        && !('lastTransferAmount' in data);
+        && !('lastTransferAmount' in data)
+        && !('generosityPoints' in data)
+        && !('totalCoinsDonated' in data)
+        && !('totalGemsDonated' in data)
+        && !('dailyClaimedCoins' in data)
+        && !('dailyClaimedGems' in data)
+        && !('dailyClaimDate' in data)
+        && !('dailyClaimDay' in data)
+        && !('lastDonationId' in data)
+        && !('lastClaimDonationId' in data);
     }
 
     function isValidOwnerUserUpdate() {
       return request.resource.data.coins >= 0
         && request.resource.data.coins <= resource.data.coins + 2000
         && request.resource.data.gems >= 0
-        && request.resource.data.gems <= resource.data.gems + 5
+        && request.resource.data.gems <= resource.data.gems + 10
         && request.resource.data.currentLevel >= resource.data.currentLevel
         && request.resource.data.currentLevel <= resource.data.currentLevel + 1
         && request.resource.data.totalWins >= resource.data.totalWins
@@ -260,7 +332,19 @@ service cloud.firestore {
         && (request.resource.data.dailyTransferDate != resource.data.dailyTransferDate
           || request.resource.data.dailyTransferredAmount >= resource.data.dailyTransferredAmount)
         && (request.resource.data.get('dailyTransferDay', 0) != resource.data.get('dailyTransferDay', 0)
-          || request.resource.data.dailyTransferredAmount >= resource.data.dailyTransferredAmount);
+          || request.resource.data.dailyTransferredAmount >= resource.data.dailyTransferredAmount)
+        && request.resource.data.get('generosityPoints', 0) >= resource.data.get('generosityPoints', 0)
+        && request.resource.data.get('generosityPoints', 0) <= resource.data.get('generosityPoints', 0) + 500
+        && request.resource.data.get('totalCoinsDonated', 0) >= resource.data.get('totalCoinsDonated', 0)
+        && request.resource.data.get('totalCoinsDonated', 0) <= resource.data.get('totalCoinsDonated', 0) + 1000
+        && request.resource.data.get('totalGemsDonated', 0) >= resource.data.get('totalGemsDonated', 0)
+        && request.resource.data.get('totalGemsDonated', 0) <= resource.data.get('totalGemsDonated', 0) + 20
+        && request.resource.data.get('dailyClaimDate', '') >= resource.data.get('dailyClaimDate', '')
+        && request.resource.data.get('dailyClaimDay', 0) >= resource.data.get('dailyClaimDay', 0)
+        && request.resource.data.get('dailyClaimDay', 0) <= currentUtcDay()
+        && (request.resource.data.get('dailyClaimDay', 0) != resource.data.get('dailyClaimDay', 0)
+          || (request.resource.data.get('dailyClaimedCoins', 0) >= resource.data.get('dailyClaimedCoins', 0)
+            && request.resource.data.get('dailyClaimedGems', 0) >= resource.data.get('dailyClaimedGems', 0)));
     }
 
     function isValidSenderDebit(senderPath, recipientId, delta) {
@@ -356,6 +440,117 @@ service cloud.firestore {
         && senderAfter.get('lastTransferTargetUid', '') == recipientId
         && senderAfter.get('lastTransferAmount', 0) == amount
         && recipientAfter.coins - recipientBefore.coins == amount;
+    }
+
+    // ------------------------------------------------------------------------
+    // Domain Validators: donations
+    // ------------------------------------------------------------------------
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'id', 'donorUid', 'donorName', 'donorAvatar', 'donorRankLabel',
+          'currency', 'originalAmount', 'remainingAmount', 'status',
+          'claimsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'donorUid', 'donorName', 'donorAvatar', 'donorRankLabel',
+          'currency', 'originalAmount', 'remainingAmount', 'note',
+          'status', 'claimsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.donorUid is string && data.donorUid.size() >= 1 && data.donorUid.size() <= 128
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 100
+        && data.donorAvatar is string && data.donorAvatar.size() >= 1 && data.donorAvatar.size() <= 65536
+        && data.donorRankLabel is string && data.donorRankLabel.size() >= 1 && data.donorRankLabel.size() <= 40
+        && (!('note' in data) || (data.note is string && data.note.size() <= 80))
+        && data.currency in ['coins', 'gems']
+        && data.originalAmount is int
+        && (
+          (data.currency == 'coins' && data.originalAmount >= 20 && data.originalAmount <= 1000)
+          || (data.currency == 'gems' && data.originalAmount >= 1 && data.originalAmount <= 20)
+        )
+        && data.remainingAmount is int
+        && data.remainingAmount >= 0
+        && data.remainingAmount <= data.originalAmount
+        && (
+          (data.remainingAmount > 0 && data.status == 'open')
+          || (data.remainingAmount == 0 && data.status == 'empty')
+        )
+        && data.claimsCount is int && data.claimsCount >= 0 && data.claimsCount <= 1000
+        && data.createdAt is int && data.createdAt > 0
+        && data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidDonationCreateAtomicState(donorPath, donationId) {
+      let donorBefore = get(donorPath).data;
+      let donorAfter = getAfter(donorPath).data;
+      let amount = request.resource.data.originalAmount;
+      return donorAfter.updatedAt == request.resource.data.updatedAt
+        && donorAfter.get('lastDonationId', '') == donationId
+        && (
+          (request.resource.data.currency == 'coins'
+            && donorBefore.coins - donorAfter.coins == amount
+            && donorAfter.get('totalCoinsDonated', 0) == donorBefore.get('totalCoinsDonated', 0) + amount)
+          || (request.resource.data.currency == 'gems'
+            && donorBefore.gems - donorAfter.gems == amount
+            && donorAfter.get('totalGemsDonated', 0) == donorBefore.get('totalGemsDonated', 0) + amount)
+        );
+    }
+
+    function isValidDonationClaimerState(claimerPath, donationId, claimDelta) {
+      let claimerBefore = get(claimerPath).data;
+      let claimerAfter = getAfter(claimerPath).data;
+      let today = currentUtcDay();
+      return claimerAfter.get('dailyClaimDay', -1) == today
+        && claimerAfter.updatedAt == request.resource.data.updatedAt
+        && claimerAfter.get('lastClaimDonationId', '') == donationId
+        && (
+          (resource.data.currency == 'coins'
+            && claimerAfter.coins == claimerBefore.coins + claimDelta
+            && (
+              (claimerBefore.get('dailyClaimDay', -1) == today
+                && claimerAfter.get('dailyClaimedCoins', 0) == claimerBefore.get('dailyClaimedCoins', 0) + claimDelta)
+              || (claimerBefore.get('dailyClaimDay', -1) < today
+                && claimerAfter.get('dailyClaimedCoins', 0) == claimDelta)
+            )
+            && claimerAfter.get('dailyClaimedCoins', 0) <= 150)
+          || (resource.data.currency == 'gems'
+            && claimerAfter.gems == claimerBefore.gems + claimDelta
+            && (
+              (claimerBefore.get('dailyClaimDay', -1) == today
+                && claimerAfter.get('dailyClaimedGems', 0) == claimerBefore.get('dailyClaimedGems', 0) + claimDelta)
+              || (claimerBefore.get('dailyClaimDay', -1) < today
+                && claimerAfter.get('dailyClaimedGems', 0) == claimDelta)
+            )
+            && claimerAfter.get('dailyClaimedGems', 0) <= 2)
+        );
+    }
+
+    function isValidDonationClaim(donationId) {
+      let claimDelta = resource.data.remainingAmount - request.resource.data.remainingAmount;
+      let claimerPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isAuthenticated()
+        && resource.data.donorUid != request.auth.uid
+        && resource.data.status == 'open'
+        && resource.data.remainingAmount > 0
+        && areImmutableFieldsUnchanged([
+          'id', 'donorUid', 'donorName', 'donorAvatar', 'donorRankLabel',
+          'currency', 'originalAmount', 'note', 'createdAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'remainingAmount', 'status', 'claimsCount', 'updatedAt'
+        ])
+        && request.resource.data.remainingAmount < resource.data.remainingAmount
+        && claimDelta >= 1
+        && (
+          (resource.data.currency == 'coins' && claimDelta <= 150)
+          || (resource.data.currency == 'gems' && claimDelta <= 2)
+        )
+        && request.resource.data.claimsCount == resource.data.claimsCount + 1
+        && isRecentMillis(request.resource.data.updatedAt)
+        && exists(claimerPath)
+        && existsAfter(claimerPath)
+        && isValidDonationClaimerState(claimerPath, donationId, claimDelta);
     }
 
     // ------------------------------------------------------------------------
@@ -497,9 +692,25 @@ service cloud.firestore {
           && (after.lastActiveAt == before.lastActiveAt || isRecentMillis(after.lastActiveAt)));
     }
 
+    function hasAtMostOneChangedPlayerSlot(beforePlayers, afterPlayers) {
+      let n = beforePlayers.size();
+      let c0 = n > 0 && beforePlayers[0] != afterPlayers[0];
+      let c1 = n > 1 && beforePlayers[1] != afterPlayers[1];
+      let c2 = n > 2 && beforePlayers[2] != afterPlayers[2];
+      let c3 = n > 3 && beforePlayers[3] != afterPlayers[3];
+      let c4 = n > 4 && beforePlayers[4] != afterPlayers[4];
+      let c5 = n > 5 && beforePlayers[5] != afterPlayers[5];
+      return !(c0 && (c1 || c2 || c3 || c4 || c5))
+        && !(c1 && (c2 || c3 || c4 || c5))
+        && !(c2 && (c3 || c4 || c5))
+        && !(c3 && (c4 || c5))
+        && !(c4 && c5);
+    }
+
     function arePlayerSlotsValidlyUpdated(beforeList, afterList, hostUid, maxTurns) {
       let n = beforeList.size();
       return afterList.size() == n
+        && hasAtMostOneChangedPlayerSlot(beforeList, afterList)
         && (n < 1 || isValidPlayerSlotUpdate(beforeList[0], afterList[0], hostUid, maxTurns))
         && (n < 2 || isValidPlayerSlotUpdate(beforeList[1], afterList[1], hostUid, maxTurns))
         && (n < 3 || isValidPlayerSlotUpdate(beforeList[2], afterList[2], hostUid, maxTurns))
@@ -562,7 +773,26 @@ service cloud.firestore {
         && (rankings.size() < 6 || isValidRanking(rankings[5]));
     }
 
-    function areFinishRankingsValid(rankings, potCoins, beforePlayers, afterPlayers) {
+    function getPlayerSolvedAt(players, uid) {
+      let padded = players.concat([
+        {'uid': '', 'solvedAt': 0},
+        {'uid': '', 'solvedAt': 0},
+        {'uid': '', 'solvedAt': 0},
+        {'uid': '', 'solvedAt': 0},
+        {'uid': '', 'solvedAt': 0},
+        {'uid': '', 'solvedAt': 0}
+      ]);
+      return {'true': padded[0].get('solvedAt', 0), 'false': 0}[string(padded[0].uid == uid)]
+        + {'true': padded[1].get('solvedAt', 0), 'false': 0}[string(padded[1].uid == uid)]
+        + {'true': padded[2].get('solvedAt', 0), 'false': 0}[string(padded[2].uid == uid)]
+        + {'true': padded[3].get('solvedAt', 0), 'false': 0}[string(padded[3].uid == uid)]
+        + {'true': padded[4].get('solvedAt', 0), 'false': 0}[string(padded[4].uid == uid)]
+        + {'true': padded[5].get('solvedAt', 0), 'false': 0}[string(padded[5].uid == uid)];
+    }
+
+    function areFinishRankingsValid(rankings, potCoins, beforePlayers, afterPlayers, maxTurns) {
+      let netPot = potCoins - int(potCoins / 10);
+      let maxFirst = int(netPot * 7 / 10);
       return (
         (!hasAnySolvedPlayer(afterPlayers) && rankings.size() == 0)
         || (
@@ -573,22 +803,19 @@ service cloud.firestore {
           && isRoomPlayerUid(beforePlayers, rankings[0].uid)
           && isSolvedPlayerUid(afterPlayers, rankings[0].uid)
           && (!hasAnySolvedPlayer(beforePlayers) || isSolvedPlayerUid(beforePlayers, rankings[0].uid))
-          && rankings[0].payoutCoins >= 0
-          && rankings[0].payoutCoins <= potCoins
-          && rankings[0].payoutGems >= 0
-          && rankings[0].payoutGems <= 1
+          && rankings[0].payoutGems == 1
           && (
             (rankings.size() == 1
-              && rankings[0].payoutCoins * 10 <= potCoins * 9)
+              && rankings[0].payoutCoins == netPot)
             || (rankings.size() == 2
               && isRoomPlayerUid(beforePlayers, rankings[1].uid)
               && rankings[1].uid != rankings[0].uid
+              && isSolvedPlayerUid(afterPlayers, rankings[1].uid)
+              && getPlayerSolvedAt(afterPlayers, rankings[0].uid) <= getPlayerSolvedAt(afterPlayers, rankings[1].uid)
               && rankings[1].place == 2
-              && rankings[1].payoutCoins > 0
-              && rankings[1].payoutCoins <= potCoins
-              && rankings[1].payoutGems == 0
-              && rankings[0].payoutCoins * 100 <= potCoins * 63
-              && (rankings[0].payoutCoins + rankings[1].payoutCoins) * 10 <= potCoins * 9)
+              && rankings[0].payoutCoins == maxFirst
+              && rankings[1].payoutCoins == netPot - maxFirst
+              && rankings[1].payoutGems == 0)
           )
         )
       );
@@ -706,6 +933,7 @@ service cloud.firestore {
             && nextCount == prevCount + 1
             && request.resource.data.players[0:prevCount] == resource.data.players
             && request.resource.data.players[prevCount].uid.matches("^bot_[0-9]+$")
+            && !isRoomPlayerUid(resource.data.players, request.resource.data.players[prevCount].uid)
             && request.resource.data.players[prevCount].turnsUsed == 0
             && request.resource.data.players[prevCount].solved == false
             && !('solvedAt' in request.resource.data.players[prevCount])
@@ -737,7 +965,8 @@ service cloud.firestore {
               request.resource.data.rankings,
               resource.data.potCoins,
               resource.data.players,
-              request.resource.data.players
+              request.resource.data.players,
+              resource.data.maxTurns
             )
             && (
               (!hasAnySolvedPlayer(request.resource.data.players)
@@ -762,9 +991,11 @@ service cloud.firestore {
       allow update: if isAuthenticated()
         && isValidUser(request.resource.data, userId)
         && areImmutableFieldsUnchanged(['uid', 'transferCode', 'createdAt'])
-        && ((isOwner(userId) && isValidOwnerUserUpdate())
+        && ((isOwner(userId)
+            && isRecentMillis(request.resource.data.updatedAt)
+            && isValidOwnerUserUpdate())
           || isValidIncomingTransfer(userId));
-      allow delete: if isOwner(userId);
+      allow delete: if false;
     }
 
     match /transferCodes/{code} {
@@ -789,6 +1020,7 @@ service cloud.firestore {
         && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
       allow create: if isAuthenticated()
         && isValidTransfer(request.resource.data, transferId)
+        && isRecentMillis(request.resource.data.timestamp)
         && request.resource.data.fromUid == request.auth.uid
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -804,9 +1036,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /donations/{donationId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidDonation(request.resource.data)
+        && request.resource.data.donorUid == request.auth.uid
+        && request.resource.data.id == donationId
+        && request.resource.data.remainingAmount == request.resource.data.originalAmount
+        && request.resource.data.status == 'open'
+        && request.resource.data.claimsCount == 0
+        && isRecentMillis(request.resource.data.createdAt)
+        && isRecentMillis(request.resource.data.updatedAt)
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && isValidDonationCreateAtomicState(/databases/$(database)/documents/users/$(request.auth.uid), donationId);
+      allow update: if isAuthenticated()
+        && isValidDonation(request.resource.data)
+        && isValidDonationClaim(donationId);
+      allow delete: if false;
+    }
+
     match /rooms/{roomCode} {
       allow get: if isAuthenticated();
-      allow list: if false;
+      allow list: if isAuthenticated() && resource.data.status == 'waiting';
       allow create: if isAuthenticated()
         && isValidRoomCreate(request.resource.data, roomCode);
       allow update: if isAuthenticated()

@@ -32,7 +32,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
       if (statusFilter === 'solved' && !isSolved) return false;
       if (statusFilter === 'unsolved' && isSolved) return false;
       if (!q) return true;
-      return String(lvl.id).includes(q) || lvl.title.includes(q);
+      return String(lvl.id).includes(q);
     });
   }, [visibleLevels, search, statusFilter, completed]);
 
@@ -45,7 +45,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
       <div>
         <h1 className="text-2xl font-black">מפת השלבים</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          מחזור קבוע של 4 רמות: קל ← בינוני ← קשה ← מומחה · מוצגים שלבים 1–{unlockedWindow}
+          מוצגים שלבים 1–{unlockedWindow} · שלבים שהושלמו פתוחים לחזרה חינם
         </p>
       </div>
 
@@ -57,7 +57,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="חיפוש לפי מספר או שם שלב..."
+            placeholder="חיפוש לפי מספר שלב..."
             className="w-full min-h-12 pr-10 pl-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
@@ -102,7 +102,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
                   </span>
                 </div>
 
-                <div className="font-bold text-sm truncate">{lvl.title}</div>
+                <div className="font-black text-base">שלב {lvl.id}</div>
 
                 <div className="flex items-center justify-between mt-2">
                   {record ? (
@@ -123,7 +123,10 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
                   )}
 
                   {record ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className="text-[10px] font-bold text-emerald-500 flex items-center gap-0.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      חינם
+                    </span>
                   ) : isCurrent ? (
                     <span className="text-[10px] font-black text-indigo-500">הבא</span>
                   ) : null}

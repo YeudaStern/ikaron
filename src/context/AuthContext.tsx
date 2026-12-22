@@ -21,9 +21,15 @@ import {
   getTodayDateKey,
 } from '../services/economyService';
 import {
+  claimFromDonation,
+  createCommunityDonation,
+} from '../services/donationService';
+import {
   ECONOMY_COSTS,
   type CoinTransferRecord,
+  type CommunityDonation,
   type CompletedLevelRecord,
+  type DonationCurrency,
   type UserProfile,
 } from '../types/game';
 
@@ -46,11 +52,20 @@ interface AuthContextValue {
     patch: Partial<Pick<UserProfile, 'displayName' | 'avatar' | 'theme' | 'soundEnabled' | 'reduceMotion'>>
   ) => Promise<void>;
   updateUserEmail: (newEmail: string) => Promise<void>;
-  requestPasswordChangeCode: () => Promise<{ sentViaEmail: boolean; demoCode?: string }>;
+  requestPasswordChangeCode: () => Promise<{ sentViaEmail: boolean; demoCode?: string; emailError?: string }>;
   verifyAndChangePassword: (code: string, newPassword: string, confirmPassword: string) => Promise<void>;
   adjustBalances: (deltaCoins: number, deltaGems?: number) => Promise<boolean>;
   skipLevel: (levelId: number) => Promise<boolean>;
   sendCoins: (toCode: string, amount: number) => Promise<CoinTransferRecord>;
+  donateToCommunity: (params: {
+    currency: DonationCurrency;
+    amount: number;
+    note?: string;
+  }) => Promise<{ bonusCoins: number; bonusGems: number; generosityPoints: number }>;
+  claimCommunityDonation: (
+    donation: CommunityDonation,
+    requestedAmount: number
+  ) => Promise<{ claimedAmount: number; currency: DonationCurrency }>;
   recordGameWin: (params: {
     levelId: number;
     stars: number;
@@ -486,6 +501,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     sessionStorage.setItem(PENDING_CODE_KEY, JSON.stringify(pending));
 
+    let emailError: string | undefined;
     try {
       const res = await fetch('/api/send-code', {
         method: 'POST',
@@ -500,10 +516,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         return { sentViaEmail: true };
       }
-    } catch {
-      // Fallback to preview mode when serverless email isn't configured yet
+      const errBody = (await res.json().catch(() => null)) as {
+        error?: string;
+        message?: string;
+        detail?: string;
+      } | null;
+      if (errBody?.detail || errBody?.message || errBody?.error) {
+        emailError = errBody.detail || errBody.message || errBody.error;
+      } else {
+        emailError = `HTTP ${res.status}`;
+      }
+    } catch (err) {
+      emailError = err instanceof Error ? err.message : 'שגיאת רשת בשליחת המייל';
     }
-    return { sentViaEmail: false, demoCode: code };
+    return { sentViaEmail: false, demoCode: code, emailError };
   }, [user]);
 
   const verifyAndChangePassword = useCallback(
@@ -607,6 +633,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user]
   );
 
+  const donateToCommunity = useCallback(
+    async (params: { currency: DonationCurrency; amount: number; note?: string }) => {
+      if (!user) throw new Error('יש להתחבר לחשבון.');
+      const { rewards, updatedDonor } = await createCommunityDonation({
+        donor: user,
+        currency: params.currency,
+        amount: params.amount,
+        note: params.note,
+      });
+      if (isLocalMode || updatedDonor.uid.startsWith('local_')) {
+        await persistProfile(updatedDonor);
+      } else {
+        setUser(updatedDonor);
+      }
+      return rewards;
+    },
+    [user, isLocalMode, persistProfile]
+  );
+
+  const claimCommunityDonation = useCallback(
+    async (donation: CommunityDonation, requestedAmount: number) => {
+      if (!user) throw new Error('יש להתחבר לחשבון.');
+      const { claimedAmount, currency, updatedClaimer } = await claimFromDonation({
+        claimer: user,
+        donation,
+        requestedAmount,
+      });
+      if (isLocalMode || updatedClaimer.uid.startsWith('local_')) {
+        await persistProfile(updatedClaimer);
+      } else {
+        setUser(updatedClaimer);
+      }
+      return { claimedAmount, currency };
+    },
+    [user, isLocalMode, persistProfile]
+  );
+
   const recordGameWin = useCallback(
     async (params: {
       levelId: number;
@@ -680,6 +743,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adjustBalances,
         skipLevel,
         sendCoins,
+        donateToCommunity,
+        claimCommunityDonation,
         recordGameWin,
         recordGameLoss,
       }}

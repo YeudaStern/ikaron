@@ -52,9 +52,15 @@ interface GameScreenProps {
   level: Level;
   onBack: () => void;
   onNextLevel: (nextId: number) => void;
+  onGoToCommunity?: () => void;
 }
 
-export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLevel }) => {
+export const GameScreen: React.FC<GameScreenProps> = ({
+  level,
+  onBack,
+  onNextLevel,
+  onGoToCommunity,
+}) => {
   const { user, adjustBalances, skipLevel, recordGameWin, recordGameLoss } = useAuth();
   const soundOn = user?.soundEnabled ?? true;
   const cfg = CYCLE_CONFIG[level.tier];
@@ -109,7 +115,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
 
   if (!user) return null;
 
-  const activeEntryFee = doubleOrNothing && isEasyCycle1 ? cfg.entryFeeCoins * 2 : cfg.entryFeeCoins;
+  const isReplay = Boolean(user.completedLevels[level.id]);
+  const activeEntryFee = isReplay
+    ? 0
+    : doubleOrNothing && isEasyCycle1
+    ? cfg.entryFeeCoins * 2
+    : cfg.entryFeeCoins;
   const maxTurnCap = cfg.maxTurns + extensionsUsed * ECONOMY_COSTS.EXTEND_TURNS_AMOUNT;
   const progressPct = Math.max(0, Math.round((turnsLeft / maxTurnCap) * 100));
   const nextHintCost = hintsRevealed < 3 ? ECONOMY_COSTS.HINT_COSTS[hintsRevealed] : 0;
@@ -119,18 +130,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
   const handleStartLevel = async () => {
     if (startingLevel) return;
     setErrorMsg(null);
-    if (user.coins < activeEntryFee) {
+    if (activeEntryFee > 0 && user.coins < activeEntryFee) {
       setErrorMsg(`אין מספיק מטבעות לכניסה (נדרשים ${activeEntryFee} 🪙).`);
       sfx.miss(soundOn);
       return;
     }
     setStartingLevel(true);
     try {
-      const ok = await adjustBalances(-activeEntryFee, 0);
-      if (!ok) {
-        setErrorMsg('לא ניתן היה לעדכן את יתרת המטבעות. נסו שוב.');
-        sfx.miss(soundOn);
-        return;
+      if (activeEntryFee > 0) {
+        const ok = await adjustBalances(-activeEntryFee, 0);
+        if (!ok) {
+          setErrorMsg('לא ניתן היה לעדכן את יתרת המטבעות. נסו שוב.');
+          sfx.miss(soundOn);
+          return;
+        }
       }
       sfx.click(soundOn);
       setPaidEntryFee(activeEntryFee);
@@ -342,11 +355,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
 
       if (result.isCorrect) {
         const used = Math.max(1, totalTurnsUsed);
-        let coinsReward = isAllInShot ? paidEntryFee : cfg.rewardCoins;
-        if (!isAllInShot && doubleOrNothing && isEasyCycle1 && used <= 3) {
+        let coinsReward = isReplay ? 0 : isAllInShot ? paidEntryFee : cfg.rewardCoins;
+        if (!isReplay && !isAllInShot && doubleOrNothing && isEasyCycle1 && used <= 3) {
           coinsReward = cfg.rewardCoins * 2;
         }
-        const gemsReward = isAllInShot ? 0 : cfg.rewardGems;
+        const gemsReward = isReplay || isAllInShot ? 0 : cfg.rewardGems;
         const stars = Math.max(1, Math.min(3, (turnsLeft >= 3 ? 3 : 2) - Math.floor(hintsRevealed / 2)));
 
         setEarnedStars(stars);
@@ -411,12 +424,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
 
           <div className="text-center flex-1 min-w-0">
             <div className="flex items-center justify-center gap-1.5">
-              <span className="text-xs font-black text-indigo-500">שלב {level.id}</span>
+              <span className="text-base font-black text-indigo-500">שלב {level.id}</span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${cfg.badge}`}>
-                {cfg.label} ({cfg.cyclePosition}/4)
+                {cfg.label}
               </span>
+              {isReplay && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                  חזרה חינם
+                </span>
+              )}
             </div>
-            <h1 className="text-base font-black truncate">{level.title}</h1>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -426,23 +443,58 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
                 onClick={() => setConfirmAction('restart')}
                 className="tap-target rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 flex items-center justify-center transition-colors"
                 aria-label="התחל מחדש (ללא החזר דמי כניסה)"
-                title="התחל מחדש (ללא החזר דמי כניסה)"
+                title="התחל מחדש"
               >
                 <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+            {phase !== 'won' && (
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click(soundOn);
+                  if (isReplay) {
+                    onNextLevel(level.id + 1);
+                  } else {
+                    setConfirmAction('skip');
+                  }
+                }}
+                className="tap-target px-2.5 rounded-2xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-600 dark:text-fuchsia-300 border border-fuchsia-500/30 flex items-center justify-center gap-1 text-[11px] font-black transition-colors"
+                aria-label="דלג לשלב הבא"
+                title={isReplay ? 'לשלב הבא (חינם)' : `דלג לשלב הבא (${ECONOMY_COSTS.SKIP_LEVEL_GEMS} גבישים)`}
+              >
+                <FastForward className="w-4 h-4" />
+                <span className="hidden xs:inline">דלג</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Live Wallet + Turns Strip */}
+        {/* Live Wallet (Clickable -> Community Bank) + Turns Strip */}
         <div className="flex items-center justify-between text-xs font-bold pt-1">
-          <div className="flex items-center gap-2.5">
-            <span className="text-amber-500 flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click(soundOn);
+                onGoToCommunity?.();
+              }}
+              className="text-amber-500 flex items-center gap-1 px-2 py-0.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 transition-colors"
+              title="בנק הקהילה · הוספת מטבעות"
+            >
               <Coins className="w-3.5 h-3.5" /> {user.coins}
-            </span>
-            <span className="text-fuchsia-500 flex items-center gap-1">
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click(soundOn);
+                onGoToCommunity?.();
+              }}
+              className="text-fuchsia-500 flex items-center gap-1 px-2 py-0.5 rounded-xl bg-fuchsia-500/10 hover:bg-fuchsia-500/20 transition-colors"
+              title="בנק הקהילה · הוספת גבישים"
+            >
               <Gem className="w-3.5 h-3.5" /> {user.gems}
-            </span>
+            </button>
           </div>
           {phase !== 'briefing' && (
             <span className={turnsLeft <= 2 ? 'text-rose-500 animate-pulse' : 'text-indigo-500'}>
@@ -481,19 +533,26 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
 
           <div>
             <h2 className="text-xl font-black">מוכנים לפצח את שלב {level.id}?</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{cfg.description}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              {isReplay
+                ? 'שלב שכבר הושלם · משחק חופשי לחיזוק וללא עלות או פרס'
+                : cfg.description}
+            </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
               <div className="text-slate-500 text-[10px]">דמי כניסה</div>
-              <div className="font-black text-amber-500 text-sm mt-0.5">{activeEntryFee} 🪙</div>
+              <div className="font-black text-amber-500 text-sm mt-0.5">
+                {isReplay ? 'חינם' : `${activeEntryFee} 🪙`}
+              </div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
               <div className="text-slate-500 text-[10px]">פרס ניצחון</div>
               <div className="font-black text-emerald-500 text-sm mt-0.5">
-                +{doubleOrNothing ? cfg.rewardCoins * 2 : cfg.rewardCoins} 🪙
-                {cfg.rewardGems > 0 && ` +${cfg.rewardGems}💎`}
+                {isReplay
+                  ? 'ללא פרס'
+                  : `+${doubleOrNothing ? cfg.rewardCoins * 2 : cfg.rewardCoins} 🪙${cfg.rewardGems > 0 ? ` +${cfg.rewardGems}💎` : ''}`}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
@@ -502,8 +561,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
             </div>
           </div>
 
-          {/* Double or Nothing Toggle (Cycle-Level 1 Easy ONLY) */}
-          {isEasyCycle1 && (
+          {/* Double or Nothing Toggle (Cycle-Level 1 Easy ONLY, not on free replays) */}
+          {isEasyCycle1 && !isReplay && (
             <button
               type="button"
               onClick={() => {
@@ -545,7 +604,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
               className={`w-full min-h-13 py-3.5 rounded-2xl bg-gradient-to-l ${cfg.gradient} text-white font-black text-sm shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               <Play className="w-4 h-4 fill-white" />
-              {startingLevel ? 'מתחיל שלב...' : `שלם ${activeEntryFee} מטבעות והתחל`}
+              {startingLevel
+                ? 'מתחיל שלב...'
+                : isReplay
+                ? 'התחל חזרה חינם'
+                : `שלם ${activeEntryFee} מטבעות והתחל`}
             </button>
 
             <button
