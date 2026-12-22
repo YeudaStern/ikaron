@@ -160,6 +160,9 @@ export interface UserProfile {
   gems: number;
   dailyTransferredAmount: number;
   dailyTransferDate: string; // YYYY-MM-DD
+  dailyTransferDay?: number; // UTC day index Math.floor(ms / 86400000)
+  lastTransferTargetUid?: string;
+  lastTransferAmount?: number;
   currentLevel: number;
   completedLevels: Record<number, CompletedLevelRecord>;
   totalWins: number;

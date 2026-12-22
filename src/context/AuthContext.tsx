@@ -200,6 +200,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             avatar: fbUser.photoURL || 'owl',
           });
           await setDoc(ref, fresh);
+          await setDoc(
+            doc(db!, 'transferCodes', fresh.transferCode.toUpperCase()),
+            { uid: fresh.uid, displayName: fresh.displayName, updatedAt: fresh.updatedAt },
+            { merge: true }
+          ).catch(() => {});
           setUser(fresh);
         }
       } catch (err) {
@@ -223,15 +228,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const persistProfile = useCallback(
     async (updated: UserProfile) => {
       setUser(updated);
-      if (isLocalMode) {
+      const isDemoUser = updated.uid.startsWith('local_');
+      if (isLocalMode || isDemoUser) {
         const users = loadLocalUsers();
         const entryKey = Object.keys(users).find((k) => users[k].profile.uid === updated.uid);
         if (entryKey) {
           users[entryKey].profile = updated;
           saveLocalUsers(users);
         }
-      } else if (db) {
-        await setDoc(doc(db, 'users', updated.uid), updated, { merge: true });
+        return;
+      }
+      if (db) {
+        try {
+          await setDoc(doc(db, 'users', updated.uid), updated, { merge: true });
+          if (updated.transferCode) {
+            await setDoc(
+              doc(db, 'transferCodes', updated.transferCode.toUpperCase()),
+              {
+                uid: updated.uid,
+                displayName: updated.displayName,
+                updatedAt: updated.updatedAt,
+              },
+              { merge: true }
+            );
+          }
+        } catch (err) {
+          console.error('Failed to persist profile to Firestore:', err);
+        }
       }
     },
     [isLocalMode]
@@ -261,6 +284,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await fbUpdateProfile(cred.user, { displayName: displayName.trim() });
         const profile = hydrateProfile({ uid: cred.user.uid, email: normEmail, displayName });
         await setDoc(doc(db!, 'users', cred.user.uid), profile);
+        await setDoc(
+          doc(db!, 'transferCodes', profile.transferCode.toUpperCase()),
+          { uid: profile.uid, displayName: profile.displayName, updatedAt: profile.updatedAt },
+          { merge: true }
+        ).catch(() => {});
         setUser(profile);
       } catch (err) {
         throw new Error(mapFirebaseError(err));
@@ -331,6 +359,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           avatar: fbUser.photoURL || 'owl',
         });
         await setDoc(ref, fresh);
+        await setDoc(
+          doc(db!, 'transferCodes', fresh.transferCode.toUpperCase()),
+          { uid: fresh.uid, displayName: fresh.displayName, updatedAt: fresh.updatedAt },
+          { merge: true }
+        ).catch(() => {});
         setUser(fresh);
       }
     } catch (err) {
@@ -369,12 +402,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(async () => {
-    if (isLocalMode) {
-      localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
-      setUser(null);
-      return;
+    localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
+    if (!isLocalMode && auth?.currentUser) {
+      await signOut(auth);
     }
-    await signOut(auth!);
     setUser(null);
   }, [isLocalMode]);
 

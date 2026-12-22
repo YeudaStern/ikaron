@@ -105,6 +105,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
   // Critical action confirmation modal
   const [confirmAction, setConfirmAction] = useState<null | 'restart' | 'skip' | 'giveup'>(null);
 
+  const [startingLevel, setStartingLevel] = useState(false);
+
   if (!user) return null;
 
   const activeEntryFee = doubleOrNothing && isEasyCycle1 ? cfg.entryFeeCoins * 2 : cfg.entryFeeCoins;
@@ -115,17 +117,31 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
     ECONOMY_COSTS.EXTEND_TURNS_COSTS[Math.min(extensionsUsed, ECONOMY_COSTS.EXTEND_TURNS_COSTS.length - 1)];
 
   const handleStartLevel = async () => {
+    if (startingLevel) return;
     setErrorMsg(null);
     if (user.coins < activeEntryFee) {
       setErrorMsg(`אין מספיק מטבעות לכניסה (נדרשים ${activeEntryFee} 🪙).`);
       sfx.miss(soundOn);
       return;
     }
-    const ok = await adjustBalances(-activeEntryFee, 0);
-    if (!ok) return;
-    sfx.click(soundOn);
-    setPaidEntryFee(activeEntryFee);
-    setPhase('playing');
+    setStartingLevel(true);
+    try {
+      const ok = await adjustBalances(-activeEntryFee, 0);
+      if (!ok) {
+        setErrorMsg('לא ניתן היה לעדכן את יתרת המטבעות. נסו שוב.');
+        sfx.miss(soundOn);
+        return;
+      }
+      sfx.click(soundOn);
+      setPaidEntryFee(activeEntryFee);
+      setPhase('playing');
+    } catch (err) {
+      console.error('Failed to start level:', err);
+      setErrorMsg('אירעה שגיאה בהתחלת השלב. נסו שוב.');
+      sfx.miss(soundOn);
+    } finally {
+      setStartingLevel(false);
+    }
   };
 
   /**
@@ -506,10 +522,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
             <button
               type="button"
               onClick={handleStartLevel}
-              className={`w-full min-h-13 py-3.5 rounded-2xl bg-gradient-to-l ${cfg.gradient} text-white font-black text-sm shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2`}
+              disabled={startingLevel}
+              className={`w-full min-h-13 py-3.5 rounded-2xl bg-gradient-to-l ${cfg.gradient} text-white font-black text-sm shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               <Play className="w-4 h-4 fill-white" />
-              שלם {activeEntryFee} מטבעות והתחל
+              {startingLevel ? 'מתחיל שלב...' : `שלם ${activeEntryFee} מטבעות והתחל`}
             </button>
 
             <button

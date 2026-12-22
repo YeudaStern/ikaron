@@ -106,14 +106,14 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
     return () => clearInterval(timer);
   }, [room, isSpectator, user]);
 
-  // Demo bot progress when playing against local bot
+  // Demo bot progress when playing against local bot (host-only)
   useEffect(() => {
-    if (!room || room.status !== 'playing') return;
+    if (!room || room.status !== 'playing' || !user || room.hostUid !== user.uid) return;
     const bot = room.players.find((p) => p.uid.startsWith('bot_') && !p.solved && !p.timedOut);
     if (!bot) return;
 
     const timer = setInterval(async () => {
-      const nextTurns = bot.turnsUsed + 1;
+      const nextTurns = Math.min(room.maxTurns, bot.turnsUsed + 1);
       const now = Date.now();
       const updatedPlayers = room.players.map((p) =>
         p.uid === bot.uid ? { ...p, turnsUsed: nextTurns, lastActiveAt: now } : p
@@ -124,18 +124,33 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
         const solvedPlayers = updatedPlayers.map((p) =>
           p.uid === bot.uid ? { ...p, solved: true, solvedAt: now } : p
         );
+        const rankings = [
+          {
+            uid: bot.uid,
+            displayName: bot.displayName,
+            place: 1,
+            payoutCoins: breakdown.firstPlace,
+            payoutGems: 1,
+          },
+        ];
+        if (room.players.length >= 3 && breakdown.secondPlace > 0) {
+          const runnerUp = [...solvedPlayers]
+            .filter((p) => p.uid !== bot.uid && !p.timedOut)
+            .sort((a, b) => a.turnsUsed - b.turnsUsed)[0];
+          if (runnerUp) {
+            rankings.push({
+              uid: runnerUp.uid,
+              displayName: runnerUp.displayName,
+              place: 2,
+              payoutCoins: breakdown.secondPlace,
+              payoutGems: 0,
+            });
+          }
+        }
         await updatePvPRoom(room.code, {
           players: solvedPlayers,
           status: 'finished',
-          rankings: [
-            {
-              uid: bot.uid,
-              displayName: bot.displayName,
-              place: 1,
-              payoutCoins: breakdown.firstPlace,
-              payoutGems: 1,
-            },
-          ],
+          rankings,
         });
       } else {
         await updatePvPRoom(room.code, { players: updatedPlayers });
@@ -143,7 +158,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
     }, 6500);
 
     return () => clearInterval(timer);
-  }, [room]);
+  }, [room, user]);
 
   // Credit winner payout once when room finishes
   useEffect(() => {
@@ -305,7 +320,15 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
         sfx.win(soundOn);
         const breakdown = computePotBreakdown(room.potCoins, room.players.length);
         const updatedPlayers = room.players.map((p) =>
-          p.uid === user.uid ? { ...p, solved: true, solvedAt: now, lastActiveAt: now } : p
+          p.uid === user.uid
+            ? {
+                ...p,
+                turnsUsed: Math.min(room.maxTurns, Math.max(1, p.turnsUsed + 1)),
+                solved: true,
+                solvedAt: now,
+                lastActiveAt: now,
+              }
+            : p
         );
         const rankings = [
           {

@@ -1,7 +1,9 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
+  increment,
   limit,
   orderBy,
   query,
@@ -137,18 +139,16 @@ export async function executeCoinTransfer(
   const today = getTodayDateKey();
   const usedToday = sender.dailyTransferDate === today ? sender.dailyTransferredAmount : 0;
 
-  if (isFirebaseConfigured && db) {
-    const recipientQuery = query(
-      collection(db, 'users'),
-      where('transferCode', '==', toCode),
-      limit(1)
-    );
-    const recSnap = await getDocs(recipientQuery);
-    if (recSnap.empty) {
+  if (isFirebaseConfigured && db && !sender.uid.startsWith('local_')) {
+    const codeSnap = await getDoc(doc(db, 'transferCodes', toCode));
+    if (!codeSnap.exists()) {
       throw new Error('לא נמצא שחקן עם קוד ההעברה הזה.');
     }
-    const recipientDoc = recSnap.docs[0];
-    const recipientRef = doc(db, 'users', recipientDoc.id);
+    const recipientInfo = codeSnap.data() as { uid: string; displayName: string };
+    if (!recipientInfo.uid || recipientInfo.uid === sender.uid) {
+      throw new Error('לא ניתן להעביר מטבעות לעצמך.');
+    }
+    const recipientRef = doc(db, 'users', recipientInfo.uid);
     const senderRef = doc(db, 'users', sender.uid);
     const ledgerRef = doc(collection(db, 'transfers'));
 
@@ -157,44 +157,55 @@ export async function executeCoinTransfer(
 
     await runTransaction(db, async (tx) => {
       const sSnap = await tx.get(senderRef);
-      const rSnap = await tx.get(recipientRef);
-      if (!sSnap.exists() || !rSnap.exists()) {
+      if (!sSnap.exists()) {
         throw new Error('שגיאת סנכרון חשבונות.');
       }
       const sData = sSnap.data() as UserProfile;
-      const rData = rSnap.data() as UserProfile;
       if (sData.coins < check.totalCost) {
         throw new Error('אין מספיק מטבעות ביתרה.');
       }
 
+      const now = Date.now();
+      const todayDay = Math.floor(now / 86400000);
+      const isSameTransferDay =
+        sData.dailyTransferDay != null
+          ? sData.dailyTransferDay === todayDay
+          : sData.dailyTransferDate === today;
+      const usedTodayInTx = isSameTransferDay ? sData.dailyTransferredAmount : 0;
       const nextSender: UserProfile = {
         ...sData,
         coins: sData.coins - check.totalCost,
-        dailyTransferredAmount: usedToday + amount,
+        dailyTransferredAmount: usedTodayInTx + amount,
         dailyTransferDate: today,
-        updatedAt: Date.now(),
+        dailyTransferDay: todayDay,
+        lastTransferTargetUid: recipientInfo.uid,
+        lastTransferAmount: amount,
+        updatedAt: now,
       };
       const record: CoinTransferRecord = {
         id: ledgerRef.id,
         fromUid: sData.uid,
         fromName: sData.displayName,
-        toUid: rData.uid,
-        toName: rData.displayName,
+        toUid: recipientInfo.uid,
+        toName: recipientInfo.displayName || `שחקן (${toCode})`,
         toCode,
         amount,
         fee: check.fee,
-        timestamp: Date.now(),
+        timestamp: now,
       };
 
       tx.update(senderRef, {
         coins: nextSender.coins,
         dailyTransferredAmount: nextSender.dailyTransferredAmount,
         dailyTransferDate: nextSender.dailyTransferDate,
+        dailyTransferDay: nextSender.dailyTransferDay,
+        lastTransferTargetUid: recipientInfo.uid,
+        lastTransferAmount: amount,
         updatedAt: nextSender.updatedAt,
       });
       tx.update(recipientRef, {
-        coins: (rData.coins ?? 0) + amount,
-        updatedAt: Date.now(),
+        coins: increment(amount),
+        updatedAt: now,
       });
       tx.set(ledgerRef, record);
 
