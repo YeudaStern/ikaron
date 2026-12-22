@@ -106,6 +106,7 @@ export type Verdict = 'yes' | 'no' | 'ambiguous' | 'invalid_input';
 export interface EvaluationResult {
   verdict: Verdict;
   shortReply: string;
+  proximity?: number; // 0 to 100 closeness to fitting the rule
 }
 
 export interface RuleJudgeResult {
@@ -128,6 +129,7 @@ export interface DeductionEntry {
   input: string;
   verdict: Verdict;
   shortReply: string;
+  proximity?: number; // 0 to 100 closeness score for visual sorting & coloring
   timestamp: number;
 }
 

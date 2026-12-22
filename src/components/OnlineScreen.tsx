@@ -286,6 +286,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode }) =
         input: trimmed,
         verdict: res.verdict,
         shortReply: res.shortReply,
+        proximity: res.proximity,
         timestamp: Date.now(),
       };
       setLocalEntries((prev) => [entry, ...prev]);

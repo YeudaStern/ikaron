@@ -185,6 +185,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
       return;
     }
 
+    // If the player accidentally typed a rule hypothesis into "בדיקת מילה",
+    // route it straight to the "פיצחתי את הכלל!" modal without burning a turn.
+    const wordTokens = trimmed.split(/\s+/).filter(Boolean);
+    const looksLikeRuleHypothesis =
+      inputType === 'word' &&
+      wordTokens.length >= 3 &&
+      /(אות|אותיות|מתחיל|מסתיימ|נגמר|ראשונ|אחרונ|גימטריה|פלינדרום|אלפבית|סופית|סופיות|הכלל|המילה|מילים|שורש)/.test(
+        trimmed
+      );
+    if (looksLikeRuleHypothesis) {
+      setErrorMsg(null);
+      setIsAllInShot(false);
+      setGuessText(trimmed);
+      setGuessFeedback('זיהינו שניסיתם לנחש את הכלל — לחצו "אמת את הכלל" כדי להגיש!');
+      setShowGuessModal(true);
+      return;
+    }
+
     setErrorMsg(null);
     setLoadingAI(true);
     try {
@@ -209,6 +227,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ level, onBack, onNextLev
         input: trimmed,
         verdict: result.verdict,
         shortReply: result.shortReply,
+        proximity: result.proximity,
         timestamp: Date.now(),
       };
 
