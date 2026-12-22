@@ -34,7 +34,7 @@ export default async function handler(
     return res.status(400).json({ error: 'Invalid email or verification code.' });
   }
 
-  const resendApiKey = process.env.RESEND_API_KEY;
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
   if (!resendApiKey) {
     return res.status(503).json({
       error: 'EMAIL_NOT_CONFIGURED',
@@ -42,9 +42,10 @@ export default async function handler(
     });
   }
 
-  const baseUrl = (process.env.APP_URL || appUrl || 'https://ikaron.vercel.app').replace(/\/$/, '');
+  const baseUrl = (process.env.APP_URL || appUrl || 'https://ikaron.vercel.app').trim().replace(/\/$/, '');
   const returnLink = `${baseUrl}/?action=change-password&code=${encodeURIComponent(code)}`;
-  const fromAddress = process.env.EMAIL_FROM || 'עיקרון <onboarding@resend.dev>';
+  const rawFrom = process.env.EMAIL_FROM?.trim().replace(/^["']|["']$/g, '');
+  const fromAddress = rawFrom || 'Ikaron <onboarding@resend.dev>';
 
   const html = `
 <!DOCTYPE html>

@@ -24,7 +24,7 @@ import {
   VOWEL_LETTERS,
 } from '../utils/hebrew';
 
-const AI_PROXY_URL = (import.meta.env.VITE_AI_PROXY_URL as string | undefined)?.trim() || '';
+const AI_PROXY_URL = (import.meta.env?.VITE_AI_PROXY_URL as string | undefined)?.trim() || '/api/ai';
 
 // ============================================================================
 // EXACT SYSTEM PROMPTS (Sent to secure backend proxy -> Gemini JSON mode)
@@ -48,12 +48,19 @@ Player Input: "${params.userInput}"
 RULES:
 1. Never reveal, hint at, paraphrase, or leak the secret rule.
 2. If inputType is "word": decide strictly whether the Hebrew word/phrase fits the secret rule. Account carefully for Hebrew final letters (אותיות סופיות), letter counts, and meanings.
-3. If inputType is "question": answer strictly in Hebrew with "כן", "לא", or "חלקית / לא ניתן לקבוע" ONLY if the question is genuinely ambiguous. Do not explain why.
+   Also return "proximity" (integer 0 to 100):
+   - 100 if verdict is "yes".
+   - 55-82 if verdict is "no" but the word satisfies part of a multi-condition rule (e.g. right topic/category OR right length/letter pattern) or is semantically/structurally close.
+   - 25-54 if slightly in the right direction.
+   - 0-24 if far from the rule.
+   If verdict is "no" and proximity >= 55, make shortReply a warm non-spoiler nudge like "בכיוון! חלק מהכלל מתקיים" or "חם! קרוב מאוד לכלל".
+3. If inputType is "question": answer strictly in Hebrew with "כן", "לא", or "חלקית / לא ניתן לקבוע" ONLY if the question is genuinely ambiguous. Do not explain why. Set proximity to 100 for "yes", 50 for "ambiguous", 0 for "no".
 4. Keep "shortReply" under 6 words in natural Hebrew.
 5. Return ONLY valid JSON:
 {
   "verdict": "yes" | "no" | "ambiguous" | "invalid_input",
-  "shortReply": "string"
+  "shortReply": "string",
+  "proximity": number
 }`;
 }
 
@@ -61,15 +68,19 @@ export function buildRuleJudgePrompt(params: {
   secretRule: string;
   userGuess: string;
 }): string {
-  return `You are the strict judge for a Hebrew inductive rule-discovery game.
+  return `You are an intelligent, fair Hebrew semantic judge for an inductive rule-discovery game.
 Official Secret Rule: "${params.secretRule}"
 Player's Final Guess: "${params.userGuess}"
 
 RULES:
-1. Compare the player's guess semantically to the official secret rule.
-2. Accept valid Hebrew paraphrases or equivalent wording (e.g., "מתחיל ב-א" == "האות הראשונה היא א'").
-3. Reject guesses that are too broad, too narrow, or miss a required condition in multi-condition rules.
-4. Never leak the full rule if the guess is wrong; only give a brief, neutral explanation of whether it matched or missed a condition.
+1. Judge purely by MEANING and logical equivalence — NEVER require exact wording.
+2. Be generous and smart with natural Hebrew paraphrases, slang, singular/plural, masculine/feminine, missing definite articles (ה'), informal phrasing, and minor typos:
+   - "האות הראשונה והאחרונה אותה אות" / "אות ראשונה ואחרונה זהות" / "מתחיל ונגמר באותה אות" / "אותה אות בהתחלה ובסוף" ALL match "מילים שמתחילות ומסתיימות באותה אות".
+   - "מתחיל ב-א" / "האות הראשונה א" / "פותח באלף" ALL match "מילים שמתחילות באות א".
+   - "4 אותיות" / "אורך ארבע" / "ארבע אותיות" ALL match "מילים בנות 4 אותיות בדיוק".
+   - "חיות" / "בעל חיים" match "שמות של בעלי חיים".
+3. Reject ONLY if the guess describes a genuinely different rule (e.g., "כל האותיות זהות" is NOT "מתחילות ומסתיימות באותה אות"), is way too vague (e.g., "קשור לאותיות"), or misses a required condition in a multi-condition rule.
+4. Never leak the full rule if the guess is wrong; give brief, helpful, neutral Hebrew feedback.
 5. Return ONLY valid JSON:
 {
   "isCorrect": boolean,
@@ -82,16 +93,17 @@ export function buildHeatModePrompt(params: {
   secretRule: string;
   userHypothesis: string;
 }): string {
-  return `You are the Heat Mode scorer for a Hebrew inductive rule-discovery game.
+  return `You are a smart Hebrew Heat Mode scorer for an inductive rule-discovery game.
 Official Secret Rule: "${params.secretRule}"
 Player's Hypothesis: "${params.userHypothesis}"
 
 RULES:
-1. Score semantic proximity from 0 (completely unrelated) to 100 (exact match).
-2. NEVER reveal, hint at, or leak the secret rule.
-3. Choose temperatureLabel strictly from: "קפוא" (0-19), "קר" (20-39), "פושר" (40-59), "חם" (60-84), "רותח" (85-100).
-4. Write "shortNudge" as a non-spoiler 4-word-max Hebrew nudge.
-5. Return ONLY valid JSON:
+1. Score semantic proximity from 0 (completely unrelated) to 100 (exact logical equivalent, even in different words, singular/plural, slang, or minor typos).
+2. If the player's hypothesis is logically equivalent to the secret rule (e.g., "האות ראשונה והאות האחרונה אותה אות" for "מילים שמתחילות ומסתיימות באותה אות"), score it 95-100 ("רותח").
+3. NEVER reveal, hint at, or leak the secret rule.
+4. Choose temperatureLabel strictly from: "קפוא" (0-19), "קר" (20-39), "פושר" (40-59), "חם" (60-84), "רותח" (85-100).
+5. Write "shortNudge" as a non-spoiler 4-word-max Hebrew nudge (if score >= 92, nudge them to submit it in "פיצחתי את הכלל!").
+6. Return ONLY valid JSON:
 {
   "heatScore": number,
   "temperatureLabel": "קפוא" | "קר" | "פושר" | "חם" | "רותח",
@@ -329,6 +341,14 @@ const SEMANTIC_SETS: Record<string, string[]> = {
   מאפים: ['לחם', 'פיתה', 'קרואסון', 'חלה', 'לחמנייה', 'בגט', 'בורקס', 'פיצה', 'עוגה', 'עוגייה', 'גחנון', 'מלוואח', 'בייגל', 'פוקצה', 'סופגנייה'],
   שקופים: ['חלון', 'משקפיים', 'זכוכית', 'מים', 'כוס', 'אוויר', 'ניילון', 'עדשה', 'אקווריום', 'שמשה', 'יהלום', 'קרח'],
   שביר: ['זכוכית', 'כוס', 'ביצה', 'צלחת', 'מראה', 'אגרטל', 'נורה', 'חלון', 'משקפיים', 'חרסינה', 'מסך'],
+  טבע: [
+    'טבע', 'אדמה', 'גבעה', 'מדבר', 'שמש', 'ירח', 'כוכב', 'ענן', 'גשם', 'רוח', 'נהר', 'נחל', 'אגם', 'יער', 'פרח',
+    'עלים', 'שדה', 'סלע', 'אבן', 'חוף', 'גלים', 'שמים', 'שמיים', 'שלג', 'ברד', 'קשת', 'ברק', 'רעם', 'עץ', 'עצים',
+    'שיח', 'דשא', 'צמח', 'זריחה', 'שקיעה', 'מעיין', 'מפל', 'ים', 'הר', 'הרים', 'עמק', 'חול', 'אביב', 'סתיו', 'חורף',
+    'קיץ', 'אוויר', 'אש', 'מים', 'אדמות', 'גבעות', 'פרחים', 'סלעים', 'עננים', 'נחלים', 'יערות', 'שדות', 'חופים',
+    'מדבריות', 'מערה', 'אוקיינוס', 'מפלים', 'גלים', 'צוק', 'נבט', 'שורש', 'ענף', 'גזע', 'פריחה', 'שלכת', 'טל',
+    'ערפל', 'סופה', 'סערה', 'גאות', 'שפל', 'אי', 'יבשת', 'נחלה', 'גיא', 'וואדי', 'מכתש', 'לבה', 'געש', 'כפור',
+  ],
 };
 
 function isPrime(n: number): boolean {
@@ -509,8 +529,91 @@ function matchWordAgainstRule(
   if (secretRule.includes('יסודות כימיים')) return checkCat('יסודות');
   if (secretRule.includes('כוכבי לכת')) return checkCat('כוכבי_לכת');
   if (secretRule.includes('שחמט')) return checkCat('שחמט');
+  if (secretRule.includes('לטבע') || secretRule.includes('טבע')) {
+    const isNature =
+      checkCat('טבע') || checkCat('צמחים') || checkCat('מזג_אוויר') || checkCat('מים') || checkCat('חיות') || checkCat('חלל');
+    const lenMatch = secretRule.match(/בנות (\d+) אותיות/);
+    const okLen = lenMatch ? rawLetters.length === Number(lenMatch[1]) : true;
+    return isNature && okLen;
+  }
 
   return false;
+}
+
+function computeWordProximity(secretRule: string, word: string, validExamples: string[]): number {
+  const normWord = normalizeFinalLetters(word);
+  const rawLetters = extractHebrewLetters(word, false);
+  const normLetters = extractHebrewLetters(word, true);
+  if (!rawLetters) return 5;
+
+  const checkCat = (key: keyof typeof SEMANTIC_SETS) =>
+    SEMANTIC_SETS[key].some((item) => normalizeFinalLetters(item) === normWord);
+
+  let best = 12;
+
+  // Check semantic category match (especially helpful on combined rules like "4 אותיות שקשורות לטבע")
+  const isNatureRule = secretRule.includes('לטבע') || secretRule.includes('טבע');
+  if (
+    isNatureRule &&
+    (checkCat('טבע') || checkCat('צמחים') || checkCat('מזג_אוויר') || checkCat('מים') || checkCat('חיות') || checkCat('חלל'))
+  ) {
+    best = Math.max(best, 74);
+  }
+  if (secretRule.includes('צבעים') && checkCat('צבע')) best = Math.max(best, 74);
+  if (secretRule.includes('בעלי חיים') && checkCat('חיות')) best = Math.max(best, 74);
+
+  // Check length closeness
+  const lenMatch = secretRule.match(/בנות (\d+) אותיות/);
+  if (lenMatch) {
+    const targetLen = Number(lenMatch[1]);
+    if (rawLetters.length === targetLen) best = Math.max(best, 60);
+    else if (Math.abs(rawLetters.length - targetLen) === 1) best = Math.max(best, 38);
+  }
+
+  // Check combined start + end letters
+  const startEndMatch = secretRule.match(/מתחילות באות ([א-ת]) ומסתיימות באות ([א-ת])/);
+  if (startEndMatch) {
+    const okStart = rawLetters.startsWith(startEndMatch[1]);
+    const okEnd = rawLetters.endsWith(startEndMatch[2]);
+    if (okStart || okEnd) best = Math.max(best, 64);
+  }
+
+  // Check combined contains both X and Y
+  const bothLetters = secretRule.match(/מכילות גם את האות ([א-ת]) וגם את האות ([א-ת])/);
+  if (bothLetters) {
+    const hasA = normLetters.includes(normalizeFinalLetters(bothLetters[1]));
+    const hasB = normLetters.includes(normalizeFinalLetters(bothLetters[2]));
+    if (hasA || hasB) best = Math.max(best, 62);
+  }
+
+  // Check combined length + contains letter
+  const lenAndContains = secretRule.match(/בנות (\d+) אותיות שמכילות את האות ([א-ת])/);
+  if (lenAndContains) {
+    if (normLetters.includes(normalizeFinalLetters(lenAndContains[2]))) best = Math.max(best, 64);
+  }
+
+  // Same first & last letter partial warmth if word has any repeated letter
+  if (secretRule.includes('מתחילות ומסתיימות באותה אות') && !hasAllUniqueLetters(word)) {
+    best = Math.max(best, 44);
+  }
+
+  // Gematria closeness
+  if (secretRule.includes('גימטריה')) {
+    const g = computeGematria(word);
+    const numMatch = secretRule.match(/(?:גדול מ-|קטן מ-)(\d+)/);
+    if (numMatch) {
+      const bound = Number(numMatch[1]);
+      if (bound > 0 && Math.abs(g - bound) / bound <= 0.25) best = Math.max(best, 60);
+    }
+  }
+
+  // Mild structural similarity to valid examples (same length on orthographic rules)
+  if (best < 30 && isOrthographicRule(secretRule)) {
+    const exLengths = validExamples.map((e) => extractHebrewLetters(e, false).length);
+    if (exLengths.includes(rawLetters.length)) best = Math.max(best, 32);
+  }
+
+  return best;
 }
 
 function evaluateDeterministically(params: {
@@ -524,9 +627,15 @@ function evaluateDeterministically(params: {
 
   if (inputType === 'word') {
     const matched = matchWordAgainstRule(secretRule, userInput, validExamples, invalidExamples);
-    return matched
-      ? { verdict: 'yes', shortReply: 'מתאים לכלל!' }
-      : { verdict: 'no', shortReply: 'לא מתאים לכלל.' };
+    if (matched) {
+      return { verdict: 'yes', shortReply: 'מתאים לכלל!', proximity: 100 };
+    }
+    const proximity = computeWordProximity(secretRule, userInput, validExamples);
+    let shortReply = 'לא מתאים לכלל.';
+    if (proximity >= 70) shortReply = 'חם מאוד! כמעט מתאים לכלל.';
+    else if (proximity >= 52) shortReply = 'בכיוון! חלק מהכלל מתקיים.';
+    else if (proximity >= 34) shortReply = 'קצת בכיוון, המשיכו לחקור.';
+    return { verdict: 'no', shortReply, proximity };
   }
 
   const q = normalizeFinalLetters(userInput);
@@ -568,9 +677,427 @@ function evaluateDeterministically(params: {
   return { verdict: 'ambiguous', shortReply: 'חלקית / לא ניתן לקבוע.' };
 }
 
+const HEBREW_LETTER_NAMES: Record<string, string> = {
+  אלפ: 'א',
+  אלף: 'א',
+  בית: 'ב',
+  גימל: 'ג',
+  דלת: 'ד',
+  הא: 'ה',
+  וו: 'ו',
+  זינ: 'ז',
+  זין: 'ז',
+  חית: 'ח',
+  טית: 'ט',
+  יוד: 'י',
+  כפ: 'כ',
+  כף: 'כ',
+  למד: 'ל',
+  ממ: 'מ',
+  מם: 'מ',
+  נונ: 'נ',
+  נון: 'נ',
+  סמכ: 'ס',
+  סמך: 'ס',
+  עינ: 'ע',
+  עין: 'ע',
+  פא: 'פ',
+  צדי: 'צ',
+  צדיק: 'צ',
+  קופ: 'ק',
+  קוף: 'ק',
+  ריש: 'ר',
+  שינ: 'ש',
+  שין: 'ש',
+  תו: 'ת',
+};
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const dp: number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = dp[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[b.length];
+}
+
+function stripHebrewAffixes(token: string): string {
+  let t = token;
+  // Strip common Hebrew proclitic prefixes when token is long enough
+  const prefixes = ['וה', 'שה', 'שב', 'וב', 'ול', 'של', 'מה', 'בה', 'לה', 'כש', 'ו', 'ש', 'ה', 'ב', 'ל', 'מ', 'כ'];
+  for (const p of prefixes) {
+    if (t.startsWith(p) && t.length - p.length >= 3) {
+      t = t.slice(p.length);
+      break;
+    }
+  }
+  // Strip common plural / feminine suffixes (including final-letter normalized forms)
+  const suffixes = ['יות', 'ות', 'ים', 'ימ', 'ית', 'ה', 'ת'];
+  for (const s of suffixes) {
+    if (t.endsWith(s) && t.length - s.length >= 3) {
+      t = t.slice(0, -s.length);
+      break;
+    }
+  }
+  return t;
+}
+
+function normalizeHebrewNumbers(text: string): string {
+  const padded = ` ${text} `;
+  return padded
+    .replace(/(?<=\s)(אחת|אחד)(?=\s)/g, '1')
+    .replace(/(?<=\s)(שתיים|שניים|שתיימ|שניימ|שתי|שני|זוג)(?=\s)/g, '2')
+    .replace(/(?<=\s)(שלוש|שלושה)(?=\s)/g, '3')
+    .replace(/(?<=\s)(ארבע|ארבעה)(?=\s)/g, '4')
+    .replace(/(?<=\s)(חמש|חמישה)(?=\s)/g, '5')
+    .replace(/(?<=\s)(שש|שישה)(?=\s)/g, '6')
+    .replace(/(?<=\s)(שבע|שבעה)(?=\s)/g, '7')
+    .replace(/(?<=\s)(שמונה)(?=\s)/g, '8')
+    .replace(/(?<=\s)(תשע|תשעה)(?=\s)/g, '9')
+    .replace(/(?<=\s)(עשר|עשרה)(?=\s)/g, '10')
+    .trim();
+}
+
+function normalizeForConcept(text: string): string {
+  const cleaned = normalizeFinalLetters(text)
+    .replace(/[()"'׳״,.\-?!:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return normalizeHebrewNumbers(cleaned);
+}
+
+function guessMentionsLetter(normGuess: string, letter: string): boolean {
+  const target = normalizeFinalLetters(letter);
+  // Standalone letter, or prefixed with ב/ה/ל/כ/ש (e.g., "באות ש", "ב-ש", "בש", "ש", "שין")
+  const tokens = normGuess.split(' ').filter(Boolean);
+  for (const tok of tokens) {
+    if (tok === target) return true;
+    if (tok.length === 2 && /^[בהלכשמ]/.test(tok) && tok[1] === target) return true;
+    const mapped = HEBREW_LETTER_NAMES[tok] ?? HEBREW_LETTER_NAMES[stripHebrewAffixes(tok)];
+    if (mapped && normalizeFinalLetters(mapped) === target) return true;
+  }
+  return false;
+}
+
+/**
+ * High-precision Hebrew semantic concept matcher.
+ * Understands natural paraphrases, singular/plural, missing articles, and colloquial phrasing
+ * for all curated & procedural rule patterns. Returns null if no specialized concept applies.
+ */
+function matchRuleConcept(secretRule: string, userGuess: string): number | null {
+  const r = normalizeForConcept(secretRule);
+  const g = normalizeForConcept(userGuess);
+  if (!g) return 0;
+
+  const hasStart = /(מתחיל|ראשונ|התחל|פותח|פתיח|פתיחה|בתחילת|קצוות|שני קצוות)/.test(g);
+  const hasEnd = /(מסתיימ|נגמר|אחרונ|סופ|סיומ|בסוף|בסופ|קצוות|שני קצוות)/.test(g);
+  const hasSame = /(אותה|אותו|זהות|זהה|זהימ|זהים|שווה|שוות|דומ|תואמ|חוזר|אותו דבר|כמו|זוגיות)/.test(g);
+  const hasNegation = /(לא |ללא|בלי|אינ|אינ|אין|אסור|חוץ מ)/.test(` ${g} `);
+  const hasAllSameLetter = /(כל האותיות|מורכבת מאותה אות|רק מאותה אות|אותה אות בלבד)/.test(g);
+
+  // 1. Same first and last letter ("מילים שמתחילות ומסתיימות באותה אות")
+  if (r.includes('מתחילות ומסתיימות באותה אות')) {
+    if (hasAllSameLetter) return 0.35; // Different rule: all letters identical
+    if (hasStart && hasEnd && hasSame) return 0.96;
+    if (/(קצוות|הקצוות)/.test(g) && hasSame) return 0.94;
+    if (hasStart && hasEnd) return 0.62;
+    if (hasStart || hasEnd) return 0.38;
+    return 0.15;
+  }
+
+  // 2. Starts and ends with vowel letters (אהו"י)
+  if (r.includes('מתחילות ומסתיימות באחת מאותיות אהוי')) {
+    const hasVowel = /(אהוי|אמות קריאה|תנועות)/.test(g);
+    if (hasStart && hasEnd && hasVowel) return 0.95;
+    if (hasVowel && (hasStart || hasEnd)) return 0.65;
+    if (hasVowel) return 0.45;
+    return 0.15;
+  }
+
+  // 3. Starts with X AND ends with Y (with optional length)
+  const startEndMatch = secretRule.match(/מתחילות באות ([א-ת]) ומסתיימות באות ([א-ת])/);
+  if (startEndMatch) {
+    const [, startCh, endCh] = startEndMatch;
+    const lenMatch = secretRule.match(/בנות (\d+) אותיות/);
+    const okStart = hasStart && guessMentionsLetter(g, startCh);
+    const okEnd = hasEnd && guessMentionsLetter(g, endCh);
+    const okLen = lenMatch ? g.includes(lenMatch[1]) : true;
+    if (okStart && okEnd && okLen) return 0.95;
+    if (okStart && okEnd) return 0.62;
+    if (okStart || okEnd) return 0.48;
+    return 0.18;
+  }
+
+  // 4. Exact length + contains letter
+  const lenAndContains = secretRule.match(/בנות (\d+) אותיות שמכילות את האות ([א-ת])/);
+  if (lenAndContains) {
+    const okLen = g.includes(lenAndContains[1]) && /(אות|אורך|אורכ|תו|בנות|מילה)/.test(g);
+    const okLetter = guessMentionsLetter(g, lenAndContains[2]);
+    if (okLen && okLetter) return 0.95;
+    if (okLen || okLetter) return 0.55;
+    return 0.15;
+  }
+
+  // 5. Contains both X and Y
+  const bothLetters = secretRule.match(/מכילות גם את האות ([א-ת]) וגם את האות ([א-ת])/);
+  if (bothLetters) {
+    const hasA = guessMentionsLetter(g, bothLetters[1]);
+    const hasB = guessMentionsLetter(g, bothLetters[2]);
+    if (hasA && hasB && !hasNegation) return 0.95;
+    if (hasA || hasB) return 0.52;
+    return 0.15;
+  }
+
+  // 6. Does NOT contain letter X
+  const notContains = secretRule.match(/שאינן מכילות את האות ([א-ת])$/);
+  if (notContains) {
+    const hasLetter = guessMentionsLetter(g, notContains[1]);
+    if (hasNegation && hasLetter) return 0.95;
+    if (hasLetter) return 0.4;
+    if (hasNegation && /אות/.test(g)) return 0.45;
+    return 0.15;
+  }
+
+  // 7. Starts with single letter X
+  const startsWithMatch = secretRule.match(/^מילים שמתחילות באות ([א-ת])$/);
+  if (startsWithMatch) {
+    const hasLetter = guessMentionsLetter(g, startsWithMatch[1]);
+    if (hasStart && hasLetter && !hasNegation) return 0.96;
+    if (hasLetter && !hasEnd && !hasNegation && g.split(' ').length <= 3) return 0.82;
+    if (hasStart) return 0.5;
+    return 0.15;
+  }
+
+  // 8. Ends with single letter X
+  const endsWithMatch = secretRule.match(/^מילים שמסתיימות באות ([א-ת])/);
+  if (endsWithMatch) {
+    const hasLetter = guessMentionsLetter(g, endsWithMatch[1]);
+    if (hasEnd && hasLetter && !hasNegation) return 0.96;
+    if (hasEnd) return 0.5;
+    return 0.15;
+  }
+
+  // 9. Contains single letter X
+  const containsMatch = secretRule.match(/^מילים שמכילות את האות ([א-ת])$/);
+  if (containsMatch) {
+    const hasLetter = guessMentionsLetter(g, containsMatch[1]);
+    const hasContains = /(מכיל|יש|כולל|מופיע|קיימ|עם|עמ|באות|האות)/.test(g);
+    if (hasLetter && hasContains && !hasNegation && !hasStart && !hasEnd) return 0.95;
+    if (hasLetter && !hasNegation && g.split(' ').length <= 3) return 0.85;
+    if (hasContains && /אות/.test(g)) return 0.45;
+    return 0.15;
+  }
+
+  // 10. Exact / min / max letter length
+  const exactLenMatch = secretRule.match(/^מילים בנות (\d+) אותיות בדיוק$/);
+  if (exactLenMatch) {
+    const n = exactLenMatch[1];
+    if (g.includes(n) && /(אות|אורכ|אורך|תו|בנות|מיל)/.test(g)) return 0.96;
+    if (g.trim() === n) return 0.85;
+    if (/(אותיות|אורכ|אורך|כמה אותיות|מספר אותיות)/.test(g)) return 0.5;
+    return 0.15;
+  }
+  const minLenMatch = secretRule.match(/^מילים בנות (\d+) אותיות ומעלה$/);
+  if (minLenMatch) {
+    const n = minLenMatch[1];
+    const hasMin = /(ומעלה|לפחות|יותר|גדול|מינימום|מינימומ|מעל)/.test(g);
+    if (g.includes(n) && hasMin) return 0.95;
+    if (g.includes(n) && /(אות|אורכ|אורך)/.test(g)) return 0.6;
+    return 0.15;
+  }
+  const maxLenMatch = secretRule.match(/^מילים בנות (\d+) אותיות או פחות$/);
+  if (maxLenMatch) {
+    const n = maxLenMatch[1];
+    const hasMax = /(פחות|עד |מקסימום|מקסימומ|קטן|קטנ|לכל היותר|מתחת)/.test(` ${g} `);
+    if (g.includes(n) && hasMax) return 0.95;
+    if (g.includes(n) && /(אות|אורכ|אורך)/.test(g)) return 0.6;
+    return 0.15;
+  }
+
+  // 11. Even / Odd length
+  if (r.includes('אורכ האותיות') && r.includes('אי זוגי')) {
+    const isOdd = /(אי זוגי|לא זוגי|איזוגי|פרד)/.test(g);
+    if (isOdd) return 0.95;
+    if (/זוגי/.test(g)) return 0.45;
+    return 0.15;
+  }
+  if (r.includes('אורכ האותיות') && r.includes('זוגי')) {
+    const isOdd = /(אי זוגי|לא זוגי|איזוגי)/.test(g);
+    if (/זוגי/.test(g) && !isOdd) return 0.95;
+    return 0.15;
+  }
+
+  // 12. Palindrome
+  if (r.includes('פלינדרומ')) {
+    if (/(פלינדרומ|הפוכ אותו דבר|משני הכיוונימ|משני הצדדימ|נקרא אותו דבר|סימטר)/.test(g)) return 0.96;
+    return 0.15;
+  }
+
+  // 13. Alphabetical order
+  if (r.includes('סדר אלפביתי עולה')) {
+    const hasAlpha = /(אלפבית|א ב|סדר האותיות|סדר עולה)/.test(g);
+    const hasDesc = /(יורד|הפוכ|מהסופ)/.test(g);
+    if (hasAlpha && !hasDesc) return 0.95;
+    if (hasAlpha) return 0.55;
+    return 0.15;
+  }
+  if (r.includes('סדר אלפביתי יורד')) {
+    const hasAlpha = /(אלפבית|א ב|סדר האותיות|סדר יורד)/.test(g);
+    const hasDesc = /(יורד|הפוכ|מהסופ)/.test(g);
+    if (hasAlpha && hasDesc) return 0.95;
+    if (hasAlpha) return 0.55;
+    return 0.15;
+  }
+
+  // 14. No repeated letters
+  if (r.includes('ללא אותיות חוזרות')) {
+    if (
+      (hasNegation && /(חוזר|כפול|אותה אות פעמיימ|פעמיימ)/.test(g)) ||
+      /(כל האותיות שונות|אותיות שונות|אותיות ייחודיות|כל אות פעמ 1)/.test(g)
+    ) {
+      return 0.95;
+    }
+    return 0.15;
+  }
+
+  // 15. Consecutive identical letters
+  if (r.includes('2 אותיות זהות זו אחר זו')) {
+    if (/(כפול|זהות|אותה אות|פעמיימ)/.test(g) && /(רצופ|ברצפ|אחר|צמוד|ביחד|ליד)/.test(g)) {
+      return 0.95;
+    }
+    if (/(אות כפולה|אותיות כפולות|אותיות צמודות)/.test(g)) return 0.9;
+    return 0.15;
+  }
+
+  // 16. Final letters
+  if (r.includes('איננ מכילות אותיות סופיות')) {
+    if (hasNegation && /(סופית|סופיות)/.test(g)) return 0.96;
+    if (/(סופית|סופיות)/.test(g)) return 0.45;
+    return 0.15;
+  }
+  if (r.includes('מסתיימות באחת האותיות הסופיות')) {
+    if (!hasNegation && /(סופית|סופיות)/.test(g)) return 0.95;
+    return 0.15;
+  }
+
+  // 17. Two words
+  if (r.includes('בני 2 מילימ')) {
+    if (/(2 מילימ|צמד מילימ|צירופ מילימ|זוג מילימ)/.test(g)) return 0.95;
+    return 0.15;
+  }
+
+  // 18. Gematria
+  if (r.includes('גימטריה')) {
+    const hasGem = /(גימטריה|סכומ האותיות|ערכ מספרי|חישוב מספרי)/.test(g);
+    if (!hasGem) return null;
+    const ruleNums = r.match(/\d+/g) ?? [];
+    const guessNums = g.match(/\d+/g) ?? [];
+    if (ruleNums.length > 0) {
+      const allNumsMatch = ruleNums.every((n) => guessNums.includes(n));
+      return allNumsMatch ? 0.94 : 0.55;
+    }
+    if (r.includes('זוגי') && /זוגי/.test(g) && !/(אי זוגי|לא זוגי)/.test(g)) return 0.94;
+    if (r.includes('ראשוני') && /ראשוני/.test(g)) return 0.94;
+    return 0.55;
+  }
+
+  return null;
+}
+
+const HEBREW_SYNONYM_MAP: Record<string, string> = {
+  מתחיל: 'START',
+  פותח: 'START',
+  ראשונ: 'START',
+  התחל: 'START',
+  מסתיימ: 'END',
+  נגמר: 'END',
+  אחרונ: 'END',
+  סיומ: 'END',
+  אותה: 'SAME',
+  אותו: 'SAME',
+  זהה: 'SAME',
+  זהו: 'SAME',
+  שווה: 'SAME',
+  שוו: 'SAME',
+  דומ: 'SAME',
+  מכיל: 'CONTAINS',
+  כולל: 'CONTAINS',
+  מופיע: 'CONTAINS',
+  חיה: 'ANIMAL',
+  חיו: 'ANIMAL',
+  חיות: 'ANIMAL',
+  בעל: 'ANIMAL',
+  בעלי: 'ANIMAL',
+  חיים: 'ANIMAL',
+  חיימ: 'ANIMAL',
+  צבע: 'COLOR',
+  צבעימ: 'COLOR',
+  פרי: 'FRUIT',
+  פירו: 'FRUIT',
+  ירק: 'VEG',
+  מאכל: 'FOOD',
+  אוכל: 'FOOD',
+  מזונ: 'FOOD',
+  מדינ: 'COUNTRY',
+  ארצ: 'COUNTRY',
+  עיר: 'CITY',
+  ערי: 'CITY',
+  בגד: 'CLOTHING',
+  לבוש: 'CLOTHING',
+  פריט: 'ITEM',
+  איבר: 'BODYPART',
+  גופ: 'BODY',
+  רהיט: 'FURNITURE',
+  כלי: 'TOOL',
+  נגינ: 'MUSIC',
+  מוזיק: 'MUSIC',
+  תחבור: 'TRANSPORT',
+  רכב: 'TRANSPORT',
+  מקצוע: 'PROFESSION',
+  עבוד: 'PROFESSION',
+  ספורט: 'SPORT',
+  משפח: 'FAMILY',
+  ממתק: 'SWEET',
+  מתוק: 'SWEET',
+  רגש: 'EMOTION',
+  תחוש: 'EMOTION',
+  חלל: 'SPACE',
+  כוכב: 'PLANET',
+  צמח: 'PLANT',
+  פרח: 'PLANT',
+  טבע: 'NATURE',
+  משק: 'DRINK',
+  שתיי: 'DRINK',
+  טכנולוגי: 'TECH',
+  מחשוב: 'TECH',
+  חורפ: 'WINTER',
+  צורה: 'SHAPE',
+  צור: 'SHAPE',
+  חג: 'HOLIDAY',
+  חגי: 'HOLIDAY',
+  מועד: 'HOLIDAY',
+  תבלינ: 'SPICE',
+  יסוד: 'ELEMENT',
+  כימ: 'ELEMENT',
+  שחמט: 'CHESS',
+};
+
+function canonicalizeToken(rawToken: string): string {
+  const stem = stripHebrewAffixes(rawToken);
+  return HEBREW_SYNONYM_MAP[rawToken] ?? HEBREW_SYNONYM_MAP[stem] ?? stem;
+}
+
 function canonicalizeRuleText(text: string): string {
-  return normalizeFinalLetters(text)
-    .replace(/[()"'׳״,.-]/g, ' ')
+  return normalizeForConcept(text)
     .replace(/האות הראשונה היא/g, 'מתחיל ב')
     .replace(/מתחילות באות/g, 'מתחיל ב')
     .replace(/מתחילה באות/g, 'מתחיל ב')
@@ -580,22 +1107,33 @@ function canonicalizeRuleText(text: string): string {
     .replace(/מסתיימת באות/g, 'מסתיים ב')
     .replace(/מסתיים באות/g, 'מסתיים ב')
     .replace(/מכילות את האות/g, 'מכיל')
-    .replace(/יש בהן את האות/g, 'מכיל')
+    .replace(/יש בהנ את האות/g, 'מכיל')
     .replace(/בנות (\d+) אותיות/g, '$1 אותיות')
-    .replace(/ארבע/g, '4')
-    .replace(/שלוש/g, '3')
-    .replace(/חמש/g, '5')
-    .replace(/שש/g, '6')
-    .replace(/שתי/g, '2')
     .replace(/שמות של/g, '')
-    .replace(/מילים שקשורות ל/g, '')
-    .replace(/מילים/g, '')
+    .replace(/מילימ שקשורות ל/g, '')
+    .replace(/שקשורות ל/g, '')
+    .replace(/מילימ שמתארות/g, '')
+    .replace(/מילימ/g, '')
+    .replace(/מילה/g, '')
     .replace(/בדיוק/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
+function tokensMatch(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length >= 3 && b.includes(a)) return true;
+  if (b.length >= 3 && a.includes(b)) return true;
+  if (a.length >= 4 && b.length >= 4 && levenshtein(a, b) <= 1) return true;
+  return false;
+}
+
 function computeSemanticOverlap(secretRule: string, userGuess: string): number {
+  const conceptScore = matchRuleConcept(secretRule, userGuess);
+  if (conceptScore !== null) {
+    return conceptScore;
+  }
+
   const cRule = canonicalizeRuleText(secretRule);
   const cGuess = canonicalizeRuleText(userGuess);
   if (!cRule || !cGuess) return 0;
@@ -609,20 +1147,33 @@ function computeSemanticOverlap(secretRule: string, userGuess: string): number {
     return 0.92;
   }
 
-  const stopWords = new Set(['של', 'את', 'על', 'עם', 'או', 'הן', 'הוא', 'היא', 'רק', 'כל', 'לא', 'אין', 'יש']);
-  const rTokens = cRule.split(' ').filter((w) => w.length >= 1 && !stopWords.has(w));
-  const gTokens = cGuess.split(' ').filter((w) => w.length >= 1 && !stopWords.has(w));
-  const matched = rTokens.filter((rt) =>
-    gTokens.some((gt) => gt === rt || (rt.length >= 3 && gt.includes(rt)) || (gt.length >= 3 && rt.includes(gt)))
-  );
-  let score = rTokens.length > 0 ? matched.length / rTokens.length : 0;
-  if (missingNum) score *= 0.6;
+  const stopWords = new Set([
+    'של', 'את', 'על', 'עמ', 'או', 'הנ', 'הוא', 'היא', 'רק', 'כל', 'יש', 'בה', 'בהנ', 'שלהנ', 'קשור', 'קשורו', 'קשורות', 'דבר', 'דברימ',
+  ]);
+  const toTokens = (str: string) =>
+    Array.from(
+      new Set(
+        str
+          .split(' ')
+          .filter((w) => w.length >= 1 && !stopWords.has(w))
+          .map(canonicalizeToken)
+          .filter((w) => !stopWords.has(w) && (w.length >= 2 || /^\d+$/.test(w)))
+      )
+    );
+  const rTokens = toTokens(cRule);
+  const gTokens = toTokens(cGuess);
+
+  if (rTokens.length === 0 || gTokens.length === 0) return 0;
+
+  const matched = rTokens.filter((rt) => gTokens.some((gt) => tokensMatch(rt, gt)));
+  let score = matched.length / rTokens.length;
+  if (missingNum) score *= 0.55;
   return Math.min(1, Math.max(0, score));
 }
 
 function judgeDeterministically(secretRule: string, userGuess: string): RuleJudgeResult {
   const score = computeSemanticOverlap(secretRule, userGuess);
-  if (score >= 0.68) {
+  if (score >= 0.65) {
     return {
       isCorrect: true,
       confidence: Number(score.toFixed(2)),
@@ -652,11 +1203,14 @@ function scoreHeatDeterministically(secretRule: string, userHypothesis: string):
   if (raw < 25 && ruleOrtho === guessOrtho) {
     raw = Math.max(raw, 28);
   }
-  const heatScore = Math.min(99, Math.max(5, raw));
+  const heatScore = Math.min(100, Math.max(5, raw));
 
   let temperatureLabel: HeatLabel = 'קפוא';
   let shortNudge = 'כיוון רחוק מהכלל';
-  if (heatScore >= 85) {
+  if (heatScore >= 92) {
+    temperatureLabel = 'רותח';
+    shortNudge = 'בול! הגישו ב"פיצחתי את הכלל!"';
+  } else if (heatScore >= 85) {
     temperatureLabel = 'רותח';
     shortNudge = 'כמעט מדויק! חדדו מעט';
   } else if (heatScore >= 60) {

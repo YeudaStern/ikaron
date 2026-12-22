@@ -185,7 +185,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
         notify('ok', `קוד אימות בן 6 ספרות נשלח למייל ${user.email} (עם קישור חזרה לאתר).`);
       } else if (res.demoCode) {
         setDemoCodeNotice(res.demoCode);
-        notify('ok', `מצב תצוגה מקדימה: קוד האימות שלך הוא ${res.demoCode} (לאחר חיבור Resend יישלח למייל).`);
+        const reason = res.emailError ? ` (שגיאת שרת המייל: ${res.emailError})` : '';
+        notify('err', `המייל לא נשלח${reason}. קוד גיבוי זמני: ${res.demoCode}`);
       }
     } catch (err) {
       notify('err', err instanceof Error ? err.message : 'שגיאה בשליחת קוד האימות.');
