@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateEmail as fbUpdateEmail,
   updatePassword as fbUpdatePassword,
@@ -128,6 +130,8 @@ function mapFirebaseError(err: unknown): string {
       return 'אימייל או סיסמה שגויים.';
     case 'auth/popup-closed-by-user':
       return 'חלון ההתחברות עם Google נסגר לפני השלמת התהליך.';
+    case 'auth/popup-blocked':
+      return 'הדפדפן חסם חלונות קופצים — מעביר אוטומטית להתחברות במסך מלא...';
     case 'auth/unauthorized-domain':
       return 'הדומיין הנוכחי אינו מאושר ב-Firebase Authentication (הוסיפו אותו ב-Authorized Domains).';
     case 'auth/requires-recent-login':
@@ -167,6 +171,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
       return;
     }
+
+    // Complete any pending Google redirect login seamlessly
+    getRedirectResult(auth!).catch(() => {});
 
     const unsub = onAuthStateChanged(auth!, async (fbUser) => {
       if (!fbUser) {
@@ -297,9 +304,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     }
 
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth!, provider);
       const fbUser = cred.user;
       const ref = doc(db!, 'users', fbUser.uid);
@@ -326,6 +334,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(fresh);
       }
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        await signInWithRedirect(auth!, provider);
+        return;
+      }
       throw new Error(mapFirebaseError(err));
     }
   }, [isLocalMode]);
