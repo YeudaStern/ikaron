@@ -1,0 +1,20 @@
+{
+  "name": "עיקרון — משחק גילוי הכלל הנסתר",
+  "short_name": "עיקרון",
+  "description": "משחק חשיבה אינדוקטיבי בעברית לגילוי חוקים נסתרים מול AI ובמצב אונליין",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d1a",
+  "theme_color": "#4f46e5",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

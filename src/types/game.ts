@@ -1,0 +1,221 @@
+export type Tier = 'easy' | 'medium' | 'hard' | 'master';
+
+export interface CycleTierConfig {
+  tier: Tier;
+  cyclePosition: 1 | 2 | 3 | 4;
+  label: string;
+  maxTurns: number;
+  entryFeeCoins: number;
+  rewardCoins: number;
+  rewardGems: number;
+  gradient: string;
+  badge: string;
+  description: string;
+}
+
+/**
+ * Fixed 4-Level Difficulty Cycle (non-selectable by player):
+ * Level 1 of cycle -> Easy (קל)
+ * Level 2 of cycle -> Medium (בינוני)
+ * Level 3 of cycle -> Hard (קשה)
+ * Level 4 of cycle -> Master (מומחה)
+ */
+export const CYCLE_CONFIG: Record<Tier, CycleTierConfig> = {
+  easy: {
+    tier: 'easy',
+    cyclePosition: 1,
+    label: 'קל',
+    maxTurns: 12,
+    entryFeeCoins: 20,
+    rewardCoins: 45,
+    rewardGems: 0,
+    gradient: 'from-emerald-500 to-teal-500',
+    badge: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    description: 'שלב 1 במחזור · כולל אפשרות לכפול או כלום',
+  },
+  medium: {
+    tier: 'medium',
+    cyclePosition: 2,
+    label: 'בינוני',
+    maxTurns: 10,
+    entryFeeCoins: 30,
+    rewardCoins: 70,
+    rewardGems: 0,
+    gradient: 'from-sky-500 to-indigo-500',
+    badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
+    description: 'שלב 2 במחזור · מבנה לשוני וזיקות חשיבה',
+  },
+  hard: {
+    tier: 'hard',
+    cyclePosition: 3,
+    label: 'קשה',
+    maxTurns: 8,
+    entryFeeCoins: 40,
+    rewardCoins: 100,
+    rewardGems: 0,
+    gradient: 'from-amber-500 to-orange-500',
+    badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    description: 'שלב 3 במחזור · תנאים משולבים ודיוק גבוה',
+  },
+  master: {
+    tier: 'master',
+    cyclePosition: 4,
+    label: 'מומחה',
+    maxTurns: 7,
+    entryFeeCoins: 50,
+    rewardCoins: 140,
+    rewardGems: 2,
+    gradient: 'from-fuchsia-500 to-rose-500',
+    badge: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30',
+    description: 'שלב 4 במחזור · משלים מחזור ומעניק גבישים!',
+  },
+};
+
+export const ECONOMY_COSTS = {
+  STARTING_COINS: 500,
+  STARTING_GEMS: 5,
+  HEAT_MODE_COINS: 25,
+  HINT_COSTS: [15, 25, 35] as const,
+  EXTEND_TURNS_COSTS: [30, 50, 80] as const,
+  EXTEND_TURNS_AMOUNT: 3,
+  ELIMINATE_THEORY_GEMS: 1,
+  SKIP_LEVEL_GEMS: 2,
+  STREAK_FREEZE_GEMS: 1,
+  TRANSFER_MIN_LEVEL: 20,
+  TRANSFER_DAILY_CAP: 500,
+  TRANSFER_FEE_RATE: 0.05,
+  TRANSFER_MIN_FEE: 5,
+  PVP_SYSTEM_FEE_RATE: 0.1,
+};
+
+export interface Level {
+  id: number;
+  tier: Tier;
+  title: string;
+  secretRule: string;
+  validExamples: [string, string, string];
+  invalidExamples: [string, string, string];
+  hints: [string, string, string];
+  preserveFinalLetters?: boolean;
+}
+
+export type InputType = 'word' | 'question';
+
+export type Verdict = 'yes' | 'no' | 'ambiguous' | 'invalid_input';
+
+export interface EvaluationResult {
+  verdict: Verdict;
+  shortReply: string;
+}
+
+export interface RuleJudgeResult {
+  isCorrect: boolean;
+  confidence: number;
+  feedback: string;
+}
+
+export type HeatLabel = 'קפוא' | 'קר' | 'פושר' | 'חם' | 'רותח';
+
+export interface HeatModeResult {
+  heatScore: number; // 0 to 100
+  temperatureLabel: HeatLabel;
+  shortNudge: string;
+}
+
+export interface DeductionEntry {
+  id: string;
+  inputType: InputType;
+  input: string;
+  verdict: Verdict;
+  shortReply: string;
+  timestamp: number;
+}
+
+export interface CompletedLevelRecord {
+  stars: number; // 1 to 3
+  bestTurnsUsed: number;
+  skipped?: boolean;
+  completedAt: number;
+}
+
+export interface CoinTransferRecord {
+  id: string;
+  fromUid: string;
+  fromName: string;
+  toUid: string;
+  toName: string;
+  toCode: string;
+  amount: number;
+  fee: number;
+  timestamp: number;
+}
+
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  avatar: string;
+  transferCode: string;
+  coins: number;
+  gems: number;
+  dailyTransferredAmount: number;
+  dailyTransferDate: string; // YYYY-MM-DD
+  currentLevel: number;
+  completedLevels: Record<number, CompletedLevelRecord>;
+  totalWins: number;
+  totalLosses: number;
+  hintsUsed: number;
+  currentStreak: number;
+  bestStreak: number;
+  theme: 'dark' | 'light';
+  soundEnabled: boolean;
+  reduceMotion: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type RoomStatus = 'waiting' | 'playing' | 'finished';
+
+export interface RoomPlayer {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  turnsUsed: number;
+  solved: boolean;
+  solvedAt?: number;
+  lastActiveAt: number;
+  timedOut?: boolean;
+}
+
+export interface MultiplayerRoom {
+  code: string;
+  status: RoomStatus;
+  levelId: number;
+  secretRule: string;
+  validExamples: string[];
+  invalidExamples: string[];
+  buyInCoins: number;
+  potCoins: number;
+  maxPlayers: number;
+  maxTurns: number;
+  hostUid: string;
+  players: RoomPlayer[];
+  spectators: { uid: string; displayName: string }[];
+  rankings: { uid: string; displayName: string; place: number; payoutCoins: number; payoutGems: number }[];
+  startedAt?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type AppTab = 'home' | 'levels' | 'online' | 'profile';
+
+export const PRESET_AVATARS: { id: string; emoji: string; label: string; bg: string }[] = [
+  { id: 'owl', emoji: '🦉', label: 'ינשוף חכם', bg: 'from-indigo-500 to-violet-600' },
+  { id: 'fox', emoji: '🦊', label: 'שועל חד', bg: 'from-orange-500 to-amber-500' },
+  { id: 'cat', emoji: '🐱', label: 'חתול סקרן', bg: 'from-pink-500 to-rose-500' },
+  { id: 'lion', emoji: '🦁', label: 'אריה אמיץ', bg: 'from-amber-500 to-yellow-500' },
+  { id: 'octopus', emoji: '🐙', label: 'תמנון אסטרטג', bg: 'from-purple-500 to-fuchsia-600' },
+  { id: 'robot', emoji: '🤖', label: 'בוט לוגי', bg: 'from-cyan-500 to-blue-600' },
+  { id: 'brain', emoji: '🧠', label: 'מוח מבריק', bg: 'from-emerald-500 to-teal-500' },
+  { id: 'detective', emoji: '🕵️', label: 'בלש עיקרון', bg: 'from-slate-600 to-slate-800' },
+];
