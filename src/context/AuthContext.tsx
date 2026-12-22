@@ -25,6 +25,11 @@ import {
   createCommunityDonation,
 } from '../services/donationService';
 import {
+  getDailyQuests,
+  saveDailyChallengeEntry,
+  syncLeaderboardEntry,
+} from '../services/communityFeaturesService';
+import {
   ECONOMY_COSTS,
   type CoinTransferRecord,
   type CommunityDonation,
@@ -66,6 +71,11 @@ interface AuthContextValue {
     donation: CommunityDonation,
     requestedAmount: number
   ) => Promise<{ claimedAmount: number; currency: DonationCurrency }>;
+  recordShareReward: () => Promise<{ rewardedCoins: number }>;
+  rewardPuzzleCreation: () => Promise<{ rewardedCoins: number; rewardedGems: number }>;
+  claimDailyQuest: (questId: 'solve' | 'share' | 'community') => Promise<{ coins: number; gems: number }>;
+  completeDailyChallenge: (turnsUsed: number) => Promise<{ coins: number; gems: number; alreadyCompleted: boolean }>;
+  claimReferralBonus: (refCode: string) => Promise<number>;
   recordGameWin: (params: {
     levelId: number;
     stars: number;
@@ -267,6 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               { merge: true }
             );
           }
+          syncLeaderboardEntry(updated).catch(() => {});
         } catch (err) {
           console.error('Failed to persist profile to Firestore:', err);
         }
@@ -642,14 +653,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         amount: params.amount,
         note: params.note,
       });
-      if (isLocalMode || updatedDonor.uid.startsWith('local_')) {
-        await persistProfile(updatedDonor);
-      } else {
-        setUser(updatedDonor);
-      }
+      const today = getTodayDateKey();
+      const sameDay = updatedDonor.dailyQuestsDate === today;
+      const withQuest: UserProfile = {
+        ...updatedDonor,
+        dailyQuestsDate: today,
+        dailyDonatedCount: (sameDay ? updatedDonor.dailyDonatedCount ?? 0 : 0) + 1,
+        dailySolvedCount: sameDay ? updatedDonor.dailySolvedCount ?? 0 : 0,
+        dailySharedCount: sameDay ? updatedDonor.dailySharedCount ?? 0 : 0,
+        dailyCreatedPuzzles: sameDay ? updatedDonor.dailyCreatedPuzzles ?? 0 : 0,
+        dailyQuestsClaimed: sameDay ? updatedDonor.dailyQuestsClaimed ?? [] : [],
+      };
+      await persistProfile(withQuest);
       return rewards;
     },
-    [user, isLocalMode, persistProfile]
+    [user, persistProfile]
   );
 
   const claimCommunityDonation = useCallback(
@@ -670,6 +688,125 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user, isLocalMode, persistProfile]
   );
 
+  const recordShareReward = useCallback(async () => {
+    if (!user) return { rewardedCoins: 0 };
+    const today = getTodayDateKey();
+    const sameDay = user.dailyQuestsDate === today;
+    const prevSharesToday = sameDay ? user.dailySharedCount ?? 0 : 0;
+    const rewardedCoins = prevSharesToday < 3 ? ECONOMY_COSTS.SHARE_REWARD_COINS : 0;
+    await persistProfile({
+      ...user,
+      coins: user.coins + rewardedCoins,
+      dailyQuestsDate: today,
+      dailySharedCount: prevSharesToday + 1,
+      dailySolvedCount: sameDay ? user.dailySolvedCount ?? 0 : 0,
+      dailyCreatedPuzzles: sameDay ? user.dailyCreatedPuzzles ?? 0 : 0,
+      dailyDonatedCount: sameDay ? user.dailyDonatedCount ?? 0 : 0,
+      dailyQuestsClaimed: sameDay ? user.dailyQuestsClaimed ?? [] : [],
+      totalSharesRewarded: (user.totalSharesRewarded ?? 0) + (rewardedCoins > 0 ? 1 : 0),
+      updatedAt: Date.now(),
+    });
+    return { rewardedCoins };
+  }, [user, persistProfile]);
+
+  const rewardPuzzleCreation = useCallback(async () => {
+    if (!user) return { rewardedCoins: 0, rewardedGems: 0 };
+    const today = getTodayDateKey();
+    const sameDay = user.dailyQuestsDate === today;
+    const prevCreated = sameDay ? user.dailyCreatedPuzzles ?? 0 : 0;
+    const eligible = prevCreated < ECONOMY_COSTS.CREATE_PUZZLE_DAILY_REWARD_CAP;
+    const rewardedCoins = eligible ? ECONOMY_COSTS.CREATE_PUZZLE_REWARD_COINS : 0;
+    const rewardedGems = eligible ? ECONOMY_COSTS.CREATE_PUZZLE_REWARD_GEMS : 0;
+    await persistProfile({
+      ...user,
+      coins: user.coins + rewardedCoins,
+      gems: user.gems + rewardedGems,
+      dailyQuestsDate: today,
+      dailyCreatedPuzzles: prevCreated + 1,
+      dailySolvedCount: sameDay ? user.dailySolvedCount ?? 0 : 0,
+      dailySharedCount: sameDay ? user.dailySharedCount ?? 0 : 0,
+      dailyDonatedCount: sameDay ? user.dailyDonatedCount ?? 0 : 0,
+      dailyQuestsClaimed: sameDay ? user.dailyQuestsClaimed ?? [] : [],
+      totalPuzzlesCreated: (user.totalPuzzlesCreated ?? 0) + 1,
+      updatedAt: Date.now(),
+    });
+    return { rewardedCoins, rewardedGems };
+  }, [user, persistProfile]);
+
+  const claimDailyQuest = useCallback(
+    async (questId: 'solve' | 'share' | 'community') => {
+      if (!user) throw new Error('יש להתחבר לחשבון.');
+      const quests = getDailyQuests(user);
+      const q = quests.find((item) => item.id === questId);
+      if (!q || !q.done || q.claimed) {
+        throw new Error('המשימה עדיין לא הושלמה או שכבר נאספה.');
+      }
+      const today = getTodayDateKey();
+      const sameDay = user.dailyQuestsDate === today;
+      const prevClaimed = sameDay ? user.dailyQuestsClaimed ?? [] : [];
+      await persistProfile({
+        ...user,
+        coins: user.coins + q.rewardCoins,
+        gems: user.gems + q.rewardGems,
+        dailyQuestsDate: today,
+        dailyQuestsClaimed: [...prevClaimed, questId],
+        updatedAt: Date.now(),
+      });
+      return { coins: q.rewardCoins, gems: q.rewardGems };
+    },
+    [user, persistProfile]
+  );
+
+  const completeDailyChallenge = useCallback(
+    async (turnsUsed: number) => {
+      if (!user) return { coins: 0, gems: 0, alreadyCompleted: true };
+      const today = getTodayDateKey();
+      const alreadyCompleted = user.dailyChallengeCompletedDate === today;
+      await saveDailyChallengeEntry(user, today, turnsUsed);
+      if (alreadyCompleted) {
+        return { coins: 0, gems: 0, alreadyCompleted: true };
+      }
+      const sameDay = user.dailyQuestsDate === today;
+      const coins = ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_COINS;
+      const gems = ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_GEMS;
+      await persistProfile({
+        ...user,
+        coins: user.coins + coins,
+        gems: user.gems + gems,
+        dailyChallengeCompletedDate: today,
+        dailyQuestsDate: today,
+        dailySolvedCount: (sameDay ? user.dailySolvedCount ?? 0 : 0) + 1,
+        dailySharedCount: sameDay ? user.dailySharedCount ?? 0 : 0,
+        dailyCreatedPuzzles: sameDay ? user.dailyCreatedPuzzles ?? 0 : 0,
+        dailyDonatedCount: sameDay ? user.dailyDonatedCount ?? 0 : 0,
+        dailyQuestsClaimed: sameDay ? user.dailyQuestsClaimed ?? [] : [],
+        totalWins: user.totalWins + 1,
+        updatedAt: Date.now(),
+      });
+      return { coins, gems, alreadyCompleted: false };
+    },
+    [user, persistProfile]
+  );
+
+  const claimReferralBonus = useCallback(
+    async (refCode: string) => {
+      if (!user) return 0;
+      const norm = refCode.trim().toUpperCase();
+      if (!norm || norm === user.transferCode.toUpperCase()) return 0;
+      const claimed = user.claimedReferralCodes ?? [];
+      if (claimed.includes(norm) || claimed.length >= 20) return 0;
+      const bonus = ECONOMY_COSTS.REFERRAL_JOIN_REWARD_COINS;
+      await persistProfile({
+        ...user,
+        coins: user.coins + bonus,
+        claimedReferralCodes: [...claimed, norm],
+        updatedAt: Date.now(),
+      });
+      return bonus;
+    },
+    [user, persistProfile]
+  );
+
   const recordGameWin = useCallback(
     async (params: {
       levelId: number;
@@ -680,6 +817,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       gemsEarned: number;
     }) => {
       if (!user) return;
+      const today = getTodayDateKey();
+      const sameDay = user.dailyQuestsDate === today;
       const prev = user.completedLevels[params.levelId];
       const nextRecord: CompletedLevelRecord = {
         stars: Math.max(prev?.stars ?? 0, params.stars),
@@ -698,6 +837,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...user.completedLevels,
           [params.levelId]: nextRecord,
         },
+        dailyQuestsDate: today,
+        dailySolvedCount: (sameDay ? user.dailySolvedCount ?? 0 : 0) + 1,
+        dailySharedCount: sameDay ? user.dailySharedCount ?? 0 : 0,
+        dailyCreatedPuzzles: sameDay ? user.dailyCreatedPuzzles ?? 0 : 0,
+        dailyDonatedCount: sameDay ? user.dailyDonatedCount ?? 0 : 0,
+        dailyQuestsClaimed: sameDay ? user.dailyQuestsClaimed ?? [] : [],
         totalWins: user.totalWins + 1,
         hintsUsed: user.hintsUsed + params.hintsUsedInGame,
         currentStreak: newStreak,
@@ -745,6 +890,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sendCoins,
         donateToCommunity,
         claimCommunityDonation,
+        recordShareReward,
+        rewardPuzzleCreation,
+        claimDailyQuest,
+        completeDailyChallenge,
+        claimReferralBonus,
         recordGameWin,
         recordGameLoss,
       }}

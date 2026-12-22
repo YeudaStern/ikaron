@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
-import { WifiOff } from 'lucide-react';
+import { Sparkles, WifiOff } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
 import { HomeScreen } from './components/HomeScreen';
@@ -12,7 +12,12 @@ import { ProfileScreen } from './components/ProfileScreen';
 import { BottomNav } from './components/BottomNav';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { getLevelById } from './data/levels';
-import type { AppTab } from './types/game';
+import {
+  customPuzzleToLevel,
+  getCustomPuzzleById,
+  getDailyChallengeLevel,
+} from './services/communityFeaturesService';
+import type { AppTab, CustomPuzzle } from './types/game';
 
 interface NavState {
   tab: AppTab;
@@ -20,15 +25,22 @@ interface NavState {
 }
 
 const AppShell: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, claimReferralBonus } = useAuth();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
+  const [playingDaily, setPlayingDaily] = useState(false);
+  const [activeCustomPuzzle, setActiveCustomPuzzle] = useState<CustomPuzzle | null>(null);
   const [inviteRoomCode, setInviteRoomCode] = useState<string | null>(null);
   const [emailPasswordCode, setEmailPasswordCode] = useState<string | null>(null);
+  const [referralBanner, setReferralBanner] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const navRef = useRef<NavState>({ tab: 'home', levelId: null });
+  const pendingRefCode = useRef<string | null>(null);
+  const pendingPuzzleId = useRef<string | null>(null);
 
   const navigateTo = useCallback((nextTab: AppTab, nextLevelId: number | null = null) => {
+    setPlayingDaily(false);
+    setActiveCustomPuzzle(null);
     const prev = navRef.current;
     if (prev.tab === nextTab && prev.levelId === nextLevelId) return;
     navRef.current = { tab: nextTab, levelId: nextLevelId };
@@ -41,6 +53,28 @@ const AppShell: React.FC = () => {
     }
   }, []);
 
+  const openDailyChallenge = useCallback(() => {
+    setActiveLevelId(null);
+    setActiveCustomPuzzle(null);
+    setPlayingDaily(true);
+    try {
+      window.history.pushState({ tab: 'home', levelId: -1 }, '');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const openCustomPuzzle = useCallback((puzzle: CustomPuzzle) => {
+    setActiveLevelId(null);
+    setPlayingDaily(false);
+    setActiveCustomPuzzle(puzzle);
+    try {
+      window.history.pushState({ tab: 'community', levelId: -2 }, '');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   // Phone / browser Back button navigates back inside the app instead of exiting
   useEffect(() => {
     try {
@@ -50,14 +84,16 @@ const AppShell: React.FC = () => {
     }
 
     const onPopState = (ev: PopStateEvent) => {
+      setPlayingDaily(false);
+      setActiveCustomPuzzle(null);
       const state = ev.state as NavState | null;
       if (state && typeof state.tab === 'string') {
-        navRef.current = { tab: state.tab, levelId: state.levelId ?? null };
+        const lid = state.levelId && state.levelId > 0 ? state.levelId : null;
+        navRef.current = { tab: state.tab, levelId: lid };
         setActiveTab(state.tab);
-        setActiveLevelId(state.levelId ?? null);
+        setActiveLevelId(lid);
         return;
       }
-      // Fallback: step back from level -> current tab -> home
       const cur = navRef.current;
       if (cur.levelId !== null) {
         navRef.current = { tab: cur.tab, levelId: null };
@@ -72,7 +108,7 @@ const AppShell: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Detect WhatsApp room deep-link (?room=CODE) & email password-change link (?action=change-password&code=XXXXXX)
+  // Detect deep-links: ?room=CODE, ?action=change-password&code=XXXXXX, ?ref=CODE, ?puzzle=ID
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('room');
@@ -88,7 +124,41 @@ const AppShell: React.FC = () => {
       }
       navigateTo('profile', null);
     }
+    const ref = params.get('ref');
+    if (ref && ref.trim().length >= 4) {
+      pendingRefCode.current = ref.trim().toUpperCase();
+    }
+    const puzId = params.get('puzzle');
+    if (puzId && puzId.trim().length >= 4) {
+      pendingPuzzleId.current = puzId.trim();
+    }
   }, [navigateTo]);
+
+  // Process pending referral bonus & shared puzzle once user is authenticated
+  useEffect(() => {
+    if (!user) return;
+    if (pendingRefCode.current) {
+      const code = pendingRefCode.current;
+      pendingRefCode.current = null;
+      claimReferralBonus(code)
+        .then((bonus) => {
+          if (bonus > 0) {
+            setReferralBanner(`ברוכים הבאים דרך שיתוף של חבר! קיבלתם +${bonus} מטבעות 🪙 בונוס!`);
+            setTimeout(() => setReferralBanner(null), 6500);
+          }
+        })
+        .catch(() => {});
+    }
+    if (pendingPuzzleId.current) {
+      const pid = pendingPuzzleId.current;
+      pendingPuzzleId.current = null;
+      getCustomPuzzleById(pid)
+        .then((puz) => {
+          if (puz) openCustomPuzzle(puz);
+        })
+        .catch(() => {});
+    }
+  }, [user, claimReferralBonus, openCustomPuzzle]);
 
   useEffect(() => {
     const goOffline = () => setIsOffline(true);
@@ -113,7 +183,18 @@ const AppShell: React.FC = () => {
     return <AuthScreen />;
   }
 
-  const activeLevel = activeLevelId ? getLevelById(activeLevelId) : null;
+  const activeLevel = playingDaily
+    ? getDailyChallengeLevel()
+    : activeCustomPuzzle
+    ? customPuzzleToLevel(activeCustomPuzzle)
+    : activeLevelId
+    ? getLevelById(activeLevelId)
+    : null;
+  const gameMode: 'normal' | 'daily' | 'custom' = playingDaily
+    ? 'daily'
+    : activeCustomPuzzle
+    ? 'custom'
+    : 'normal';
 
   const handleTabChange = (tab: AppTab) => {
     navigateTo(tab, null);
@@ -129,19 +210,28 @@ const AppShell: React.FC = () => {
           </div>
         )}
 
+        {referralBanner && (
+          <div className="bg-emerald-500 text-white text-xs font-black py-2.5 px-4 text-center flex items-center justify-center gap-2">
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span>{referralBanner}</span>
+          </div>
+        )}
+
         <main className="max-w-lg mx-auto px-4 safe-top pt-4">
           <AnimatePresence mode="wait">
             {activeLevel ? (
               <motion.div
-                key={`game-${activeLevel.id}`}
+                key={`game-${gameMode}-${activeLevel.id}`}
                 initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 16 }}
                 transition={{ duration: 0.2 }}
               >
                 <GameScreen
-                  key={activeLevel.id}
+                  key={`${gameMode}-${activeLevel.id}`}
                   level={activeLevel}
+                  mode={gameMode}
+                  customPuzzle={activeCustomPuzzle}
                   onBack={() => navigateTo(activeTab, null)}
                   onNextLevel={(nextId) => navigateTo(activeTab, nextId)}
                   onGoToCommunity={() => navigateTo('community', null)}
@@ -158,6 +248,7 @@ const AppShell: React.FC = () => {
                 {activeTab === 'home' && (
                   <HomeScreen
                     onPlayLevel={(id) => navigateTo('home', id)}
+                    onPlayDailyChallenge={openDailyChallenge}
                     onGoToOnline={() => navigateTo('online', null)}
                     onGoToLevels={() => navigateTo('levels', null)}
                     onGoToProfile={() => navigateTo('profile', null)}
@@ -167,7 +258,9 @@ const AppShell: React.FC = () => {
                 {activeTab === 'levels' && (
                   <LevelsScreen onSelectLevel={(id) => navigateTo('levels', id)} />
                 )}
-                {activeTab === 'community' && <CommunityBankScreen />}
+                {activeTab === 'community' && (
+                  <CommunityBankScreen onPlayCustomPuzzle={openCustomPuzzle} />
+                )}
                 {activeTab === 'online' && (
                   <OnlineScreen
                     initialRoomCode={inviteRoomCode}

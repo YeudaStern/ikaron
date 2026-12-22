@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  Calendar,
+  CheckCircle2,
   ChevronLeft,
   Coins,
   Crown,
   Flame,
   Gem,
+  Gift,
   Map,
   Play,
   Sparkles,
@@ -13,13 +16,19 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { CYCLE_CONFIG, type Tier } from '../types/game';
+import { CYCLE_CONFIG, ECONOMY_COSTS, type DailyChallengeEntry, type Tier } from '../types/game';
 import { getLevelById, getUnlockedLevelWindow } from '../data/levels';
+import { getTodayDateKey } from '../services/economyService';
+import {
+  getDailyQuests,
+  subscribeToDailyChallengeLeaderboard,
+} from '../services/communityFeaturesService';
 import { Avatar } from './Avatar';
 import { sfx } from '../utils/sound';
 
 interface HomeScreenProps {
   onPlayLevel: (levelId: number) => void;
+  onPlayDailyChallenge: () => void;
   onGoToOnline: () => void;
   onGoToLevels: () => void;
   onGoToProfile: () => void;
@@ -35,12 +44,22 @@ function TierBadgeIcon({ tier }: { tier: Tier }) {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onPlayLevel,
+  onPlayDailyChallenge,
   onGoToOnline,
   onGoToLevels,
   onGoToProfile,
   onGoToCommunity,
 }) => {
-  const { user } = useAuth();
+  const { user, claimDailyQuest } = useAuth();
+  const [dailyEntries, setDailyEntries] = useState<DailyChallengeEntry[]>([]);
+  const [claimingQuest, setClaimingQuest] = useState<string | null>(null);
+  const todayKey = getTodayDateKey();
+
+  useEffect(() => {
+    const unsub = subscribeToDailyChallengeLeaderboard(todayKey, (list) => setDailyEntries(list));
+    return () => unsub();
+  }, [todayKey]);
+
   if (!user) return null;
 
   const currentLevel = getLevelById(user.currentLevel);
@@ -49,6 +68,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const completedCount = Object.keys(user.completedLevels).length;
   const unlockedWindow = getUnlockedLevelWindow(completedCount, user.currentLevel);
   const nextUnlockIn = 10 - (Math.max(completedCount, Math.max(0, user.currentLevel - 1)) % 10);
+  const dailyDone = user.dailyChallengeCompletedDate === todayKey;
+  const dailyQuests = getDailyQuests(user);
+
+  const handleClaimQuest = async (questId: 'solve' | 'share' | 'community') => {
+    if (claimingQuest) return;
+    setClaimingQuest(questId);
+    try {
+      await claimDailyQuest(questId);
+      sfx.win(user.soundEnabled);
+    } catch {
+      sfx.miss(user.soundEnabled);
+    } finally {
+      setClaimingQuest(null);
+    }
+  };
 
   return (
     <motion.div
@@ -156,6 +190,80 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Play className="w-4 h-4 fill-slate-900" />
             התחל שלב {currentLevel.id}
           </button>
+        </div>
+      </div>
+
+      {/* Daily Community Challenge Banner */}
+      <button
+        type="button"
+        onClick={() => {
+          sfx.click(user.soundEnabled);
+          onPlayDailyChallenge();
+        }}
+        className="w-full glass-card rounded-3xl p-4 text-right border border-amber-500/30 bg-gradient-to-l from-amber-500/10 to-orange-500/5 hover:border-amber-500/60 transition-all active:scale-[0.98] flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow shrink-0">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-black text-sm flex items-center gap-1.5">
+              אתגר יומי קהילתי
+              {dailyDone && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              {dailyDone
+                ? `הושלם היום! · ${dailyEntries.length} מפצחים היום`
+                : `חינם · פרס +${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_COINS} 🪙 + ${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_GEMS} 💎 · ${dailyEntries.length} פתרו היום`}
+            </div>
+          </div>
+        </div>
+        <ChevronLeft className="w-5 h-5 text-amber-500 shrink-0" />
+      </button>
+
+      {/* Daily Quests Card */}
+      <div className="glass-card rounded-3xl p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-black flex items-center gap-1.5">
+            <Gift className="w-4 h-4 text-indigo-500" />
+            משימות יומיות
+          </h3>
+          <span className="text-[11px] text-slate-500">
+            {dailyQuests.filter((q) => q.claimed).length}/{dailyQuests.length} נאספו
+          </span>
+        </div>
+        <div className="space-y-2">
+          {dailyQuests.map((q) => (
+            <div
+              key={q.id}
+              className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/50 flex items-center justify-between gap-2"
+            >
+              <div className="min-w-0">
+                <div className="text-xs font-black truncate">{q.title}</div>
+                <div className="text-[10px] text-slate-500">
+                  {q.subtitle} · פרס: {q.rewardCoins > 0 ? `+${q.rewardCoins} 🪙` : ''}{' '}
+                  {q.rewardGems > 0 ? `+${q.rewardGems} 💎` : ''}
+                </div>
+              </div>
+              {q.claimed ? (
+                <span className="text-[11px] font-bold text-emerald-500 flex items-center gap-1 shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
+                  נאסף
+                </span>
+              ) : q.done ? (
+                <button
+                  type="button"
+                  disabled={claimingQuest === q.id}
+                  onClick={() => handleClaimQuest(q.id)}
+                  className="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-black shadow active:scale-95 transition-all"
+                >
+                  אסוף פרס
+                </button>
+              ) : (
+                <span className="text-[10px] font-bold text-slate-400 shrink-0">בתהליך</span>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

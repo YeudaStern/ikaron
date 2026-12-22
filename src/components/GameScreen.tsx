@@ -20,6 +20,7 @@ import {
   PlusCircle,
   RotateCcw,
   Send,
+  Share2,
   ShieldCheck,
   Sparkles,
   Star,
@@ -30,6 +31,7 @@ import {
 import {
   CYCLE_CONFIG,
   ECONOMY_COSTS,
+  type CustomPuzzle,
   type DeductionEntry,
   type HeatModeResult,
   type InputType,
@@ -41,6 +43,10 @@ import {
   evaluatePlayerInput,
   judgeFinalRuleGuess,
 } from '../services/aiService';
+import {
+  buildWordleResultShareText,
+  recordCustomPuzzleSolve,
+} from '../services/communityFeaturesService';
 import { useAuth } from '../context/AuthContext';
 import { DeductionBoard } from './DeductionBoard';
 import { Confetti } from './Confetti';
@@ -50,6 +56,8 @@ import { sfx } from '../utils/sound';
 
 interface GameScreenProps {
   level: Level;
+  mode?: 'normal' | 'daily' | 'custom';
+  customPuzzle?: CustomPuzzle | null;
   onBack: () => void;
   onNextLevel: (nextId: number) => void;
   onGoToCommunity?: () => void;
@@ -57,11 +65,22 @@ interface GameScreenProps {
 
 export const GameScreen: React.FC<GameScreenProps> = ({
   level,
+  mode = 'normal',
+  customPuzzle = null,
   onBack,
   onNextLevel,
   onGoToCommunity,
 }) => {
-  const { user, adjustBalances, skipLevel, recordGameWin, recordGameLoss } = useAuth();
+  const {
+    user,
+    adjustBalances,
+    skipLevel,
+    recordGameWin,
+    recordGameLoss,
+    completeDailyChallenge,
+    recordShareReward,
+  } = useAuth();
+  const [sharedResultMsg, setSharedResultMsg] = useState<string | null>(null);
   const soundOn = user?.soundEnabled ?? true;
   const cfg = CYCLE_CONFIG[level.tier];
   const isEasyCycle1 = cfg.cyclePosition === 1;
@@ -115,12 +134,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   if (!user) return null;
 
-  const isReplay = Boolean(user.completedLevels[level.id]);
-  const activeEntryFee = isReplay
-    ? 0
-    : doubleOrNothing && isEasyCycle1
-    ? cfg.entryFeeCoins * 2
-    : cfg.entryFeeCoins;
+  const isSpecialMode = mode === 'daily' || mode === 'custom';
+  const isReplay = mode === 'normal' && Boolean(user.completedLevels[level.id]);
+  const activeEntryFee =
+    isReplay || isSpecialMode
+      ? 0
+      : doubleOrNothing && isEasyCycle1
+      ? cfg.entryFeeCoins * 2
+      : cfg.entryFeeCoins;
   const maxTurnCap = cfg.maxTurns + extensionsUsed * ECONOMY_COSTS.EXTEND_TURNS_AMOUNT;
   const progressPct = Math.max(0, Math.round((turnsLeft / maxTurnCap) * 100));
   const nextHintCost = hintsRevealed < 3 ? ECONOMY_COSTS.HINT_COSTS[hintsRevealed] : 0;
@@ -355,28 +376,52 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
       if (result.isCorrect) {
         const used = Math.max(1, totalTurnsUsed);
-        let coinsReward = isReplay ? 0 : isAllInShot ? paidEntryFee : cfg.rewardCoins;
-        if (!isReplay && !isAllInShot && doubleOrNothing && isEasyCycle1 && used <= 3) {
-          coinsReward = cfg.rewardCoins * 2;
-        }
-        const gemsReward = isReplay || isAllInShot ? 0 : cfg.rewardGems;
         const stars = Math.max(1, Math.min(3, (turnsLeft >= 3 ? 3 : 2) - Math.floor(hintsRevealed / 2)));
 
-        setEarnedStars(stars);
-        setEarnedCoins(coinsReward);
-        setEarnedGems(gemsReward);
-        setShowGuessModal(false);
-        setPhase('won');
-        sfx.win(soundOn);
+        if (mode === 'daily') {
+          const dailyRes = await completeDailyChallenge(used);
+          setEarnedStars(stars);
+          setEarnedCoins(dailyRes.coins);
+          setEarnedGems(dailyRes.gems);
+          setShowGuessModal(false);
+          setPhase('won');
+          sfx.win(soundOn);
+        } else if (mode === 'custom' && customPuzzle) {
+          const reward =
+            customPuzzle.creatorUid === user.uid ? 0 : ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS;
+          await recordCustomPuzzleSolve(customPuzzle.id);
+          if (reward > 0) {
+            await adjustBalances(reward, 0);
+          }
+          setEarnedStars(stars);
+          setEarnedCoins(reward);
+          setEarnedGems(0);
+          setShowGuessModal(false);
+          setPhase('won');
+          sfx.win(soundOn);
+        } else {
+          let coinsReward = isReplay ? 0 : isAllInShot ? paidEntryFee : cfg.rewardCoins;
+          if (!isReplay && !isAllInShot && doubleOrNothing && isEasyCycle1 && used <= 3) {
+            coinsReward = cfg.rewardCoins * 2;
+          }
+          const gemsReward = isReplay || isAllInShot ? 0 : cfg.rewardGems;
 
-        await recordGameWin({
-          levelId: level.id,
-          stars,
-          turnsUsed: used,
-          hintsUsedInGame: hintsRevealed,
-          coinsEarned: coinsReward,
-          gemsEarned: gemsReward,
-        });
+          setEarnedStars(stars);
+          setEarnedCoins(coinsReward);
+          setEarnedGems(gemsReward);
+          setShowGuessModal(false);
+          setPhase('won');
+          sfx.win(soundOn);
+
+          await recordGameWin({
+            levelId: level.id,
+            stars,
+            turnsUsed: used,
+            hintsUsedInGame: hintsRevealed,
+            coinsEarned: coinsReward,
+            gemsEarned: gemsReward,
+          });
+        }
       } else {
         sfx.miss(soundOn);
         setGuessFeedback(result.feedback);
@@ -647,26 +692,65 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </div>
             <h2 className="text-xl font-black">{level.secretRule}</h2>
             <p className="text-xs text-white/90 mt-1.5 font-bold">
-              זכית ב-+{earnedCoins} 🪙{earnedGems > 0 ? ` וגם +${earnedGems} 💎 (בונוס סיום מחזור!)` : ''}
+              {earnedCoins > 0 || earnedGems > 0
+                ? `זכית ב-+${earnedCoins} 🪙${earnedGems > 0 ? ` וגם +${earnedGems} 💎` : ''}`
+                : isReplay
+                ? 'כל הכבוד! הושלם במצב חזרה (ללא פרס)'
+                : 'פיצוח מבריק!'}
             </p>
           </div>
 
+          <button
+            type="button"
+            onClick={async () => {
+              const label =
+                mode === 'daily'
+                  ? 'האתגר היומי'
+                  : mode === 'custom' && customPuzzle
+                  ? `החידה של ${customPuzzle.creatorName}`
+                  : `שלב ${level.id}`;
+              const text = buildWordleResultShareText({
+                levelLabel: label,
+                turnsUsed: Math.max(1, totalTurnsUsed),
+                entries,
+                transferCode: user.transferCode,
+              });
+              window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+              const { rewardedCoins } = await recordShareReward();
+              sfx.match(soundOn);
+              setSharedResultMsg(
+                rewardedCoins > 0
+                  ? `תודה על השיתוף! קיבלת +${rewardedCoins} 🪙 בונוס!`
+                  : 'התוצאה שותפה בהצלחה!'
+              );
+            }}
+            className="w-full min-h-11 rounded-2xl bg-black/20 hover:bg-black/30 text-white font-black text-xs flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Share2 className="w-4 h-4" />
+            שתף תוצאה בווטסאפ (+{ECONOMY_COSTS.SHARE_REWARD_COINS} 🪙)
+          </button>
+          {sharedResultMsg && (
+            <p className="text-[11px] font-bold text-amber-200">{sharedResultMsg}</p>
+          )}
+
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                sfx.click(soundOn);
-                onNextLevel(level.id + 1);
-              }}
-              className="flex-1 min-h-12 rounded-2xl bg-white text-emerald-700 font-black text-sm shadow flex items-center justify-center gap-1.5"
-            >
-              לשלב הבא ({level.id + 1})
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+            {mode === 'normal' && (
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click(soundOn);
+                  onNextLevel(level.id + 1);
+                }}
+                className="flex-1 min-h-12 rounded-2xl bg-white text-emerald-700 font-black text-sm shadow flex items-center justify-center gap-1.5"
+              >
+                לשלב הבא ({level.id + 1})
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onBack}
-              className="min-h-12 px-4 rounded-2xl bg-white/20 hover:bg-white/30 font-bold text-sm"
+              className={`${mode === 'normal' ? 'px-4' : 'flex-1'} min-h-12 rounded-2xl bg-white/20 hover:bg-white/30 font-bold text-sm`}
             >
               חזרה
             </button>

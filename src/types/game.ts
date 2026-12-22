@@ -94,6 +94,18 @@ export const ECONOMY_COSTS = {
   DONATION_MAX_GEMS: 20,
   DONATION_COINS_PER_BONUS_GEM: 100,
   DONATION_COINS_BONUS_PER_GEM: 40,
+  DAILY_CHALLENGE_REWARD_COINS: 100,
+  DAILY_CHALLENGE_REWARD_GEMS: 1,
+  CREATE_PUZZLE_REWARD_COINS: 60,
+  CREATE_PUZZLE_REWARD_GEMS: 1,
+  CREATE_PUZZLE_DAILY_REWARD_CAP: 2,
+  SHARE_REWARD_COINS: 25,
+  REFERRAL_JOIN_REWARD_COINS: 50,
+  CUSTOM_PUZZLE_SOLVE_COINS: 50,
+  QUEST_SOLVE_COINS: 40,
+  QUEST_SHARE_COINS: 50,
+  QUEST_SHARE_GEMS: 1,
+  QUEST_COMMUNITY_GEMS: 1,
 };
 
 export interface Level {
@@ -178,6 +190,39 @@ export interface CommunityDonation {
   updatedAt: number;
 }
 
+export interface CustomPuzzle {
+  id: string;
+  creatorUid: string;
+  creatorName: string;
+  creatorAvatar: string;
+  secretRule: string;
+  validExamples: [string, string, string];
+  invalidExamples: [string, string, string];
+  hints: [string, string, string];
+  solvesCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface LeaderboardEntry {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  generosityPoints: number;
+  totalWins: number;
+  bestStreak: number;
+  currentLevel: number;
+  updatedAt: number;
+}
+
+export interface DailyChallengeEntry {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  turnsUsed: number;
+  solvedAt: number;
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -200,6 +245,16 @@ export interface UserProfile {
   dailyClaimDay?: number; // UTC day index Math.floor(ms / 86400000)
   lastDonationId?: string;
   lastClaimDonationId?: string;
+  dailyQuestsDate?: string; // YYYY-MM-DD
+  dailySolvedCount?: number;
+  dailySharedCount?: number;
+  dailyCreatedPuzzles?: number;
+  dailyDonatedCount?: number;
+  dailyQuestsClaimed?: string[];
+  dailyChallengeCompletedDate?: string; // YYYY-MM-DD
+  totalPuzzlesCreated?: number;
+  totalSharesRewarded?: number;
+  claimedReferralCodes?: string[];
   currentLevel: number;
   completedLevels: Record<number, CompletedLevelRecord>;
   totalWins: number;
