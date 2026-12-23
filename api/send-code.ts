@@ -84,7 +84,7 @@ export default async function handler(
               </div>
 
               <p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;">
-                אם לא ביקשת לשנות סיסמה, אפשר להתעלם מהמייל הזה בבטחה — החשבון שלך מוגן.
+                אם לא ביקשת לשנות סיסמה, אפשר להתעלם מהמייל הזה בבטחה. החשבון שלך מוגן.
               </p>
             </td>
           </tr>

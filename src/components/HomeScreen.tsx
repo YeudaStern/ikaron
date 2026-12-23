@@ -9,6 +9,7 @@ import {
   Flame,
   Gem,
   Gift,
+  HelpCircle,
   Map,
   Play,
   Sparkles,
@@ -24,11 +25,14 @@ import {
   subscribeToDailyChallengeLeaderboard,
 } from '../services/communityFeaturesService';
 import { Avatar } from './Avatar';
+import { PwaInstallBanner } from './PwaInstallBanner';
 import { sfx } from '../utils/sound';
 
 interface HomeScreenProps {
   onPlayLevel: (levelId: number) => void;
   onPlayDailyChallenge: () => void;
+  onPlaySpeedRun: () => void;
+  onOpenGuide: () => void;
   onGoToOnline: () => void;
   onGoToLevels: () => void;
   onGoToProfile: () => void;
@@ -45,6 +49,8 @@ function TierBadgeIcon({ tier }: { tier: Tier }) {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onPlayLevel,
   onPlayDailyChallenge,
+  onPlaySpeedRun,
+  onOpenGuide,
   onGoToOnline,
   onGoToLevels,
   onGoToProfile,
@@ -294,6 +300,54 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </button>
 
+      {/* Daily Streak Reminder (if active streak & hasn't solved yet today) */}
+      {user.currentStreak > 0 && (user.dailyQuestsDate !== todayKey || (user.dailySolvedCount ?? 0) === 0) && (
+        <div className="rounded-3xl p-3.5 bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Flame className="w-5 h-5 text-amber-500 shrink-0" />
+            <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+              יש לך רצף של {user.currentStreak} ניצחונות! פתור שלב היום כדי לשמור על הרצף.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.click(user.soundEnabled);
+              onPlayLevel(currentLevel.id);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[11px] shrink-0"
+          >
+            שמור רצף
+          </button>
+        </div>
+      )}
+
+      {/* PWA Install Banner */}
+      <PwaInstallBanner />
+
+      {/* Speed Run 90-Second Challenge Card */}
+      <button
+        type="button"
+        onClick={() => {
+          sfx.click(user.soundEnabled);
+          onPlaySpeedRun();
+        }}
+        className="w-full glass-card rounded-3xl p-5 text-right hover:border-amber-500/50 transition-all active:scale-[0.98] flex items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <Zap className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="font-black text-base">אתגר מהירות · 90 שניות</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              פצחו כמה שיותר כללים ברצף (+25 🪙 לכל כלל, כניסה חינם!)
+            </div>
+          </div>
+        </div>
+        <ChevronLeft className="w-5 h-5 text-slate-400 shrink-0" />
+      </button>
+
       {/* Online PvP Quick Banner */}
       <button
         type="button"
@@ -315,6 +369,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
         <ChevronLeft className="w-5 h-5 text-slate-400 shrink-0" />
+      </button>
+
+      {/* Quick 15-Second Guide Reopen Button */}
+      <button
+        type="button"
+        onClick={() => {
+          sfx.click(user.soundEnabled);
+          onOpenGuide();
+        }}
+        className="w-full min-h-11 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5"
+      >
+        <HelpCircle className="w-4 h-4 text-indigo-500" />
+        איך משחקים? (מדריך מהיר של 15 שניות)
       </button>
     </motion.div>
   );

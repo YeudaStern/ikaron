@@ -9,6 +9,7 @@ type SortMode = 'proximity' | 'recent';
 interface DeductionBoardProps {
   entries: DeductionEntry[];
   emptyMessage?: string;
+  highlightedEntryId?: string | null;
 }
 
 function getEntryRankScore(entry: DeductionEntry): number {
@@ -25,6 +26,7 @@ function getEntryRankScore(entry: DeductionEntry): number {
 export const DeductionBoard: React.FC<DeductionBoardProps> = ({
   entries,
   emptyMessage = 'הלוח עדיין ריק. בדקו מילה ראשונה או שאלו שאלת כן/לא כדי להתחיל לחקור!',
+  highlightedEntryId = null,
 }) => {
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('proximity');
@@ -161,15 +163,18 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
                 ? 'לא מתאים'
                 : 'קלט לא תקין';
 
+              const isHighlighted = highlightedEntryId === entry.id;
               return (
                 <motion.div
                   key={entry.id}
                   layout
                   initial={{ opacity: 0, y: -10, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  animate={{ opacity: 1, y: 0, scale: isHighlighted ? 1.02 : 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.22 }}
-                  className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${cardStyle}`}
+                  className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${cardStyle} ${
+                    isHighlighted ? 'ring-2 ring-indigo-500 shadow-lg' : ''
+                  }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
                     <div className="mt-0.5 shrink-0">

@@ -5,6 +5,7 @@ import {
   Coins,
   Gem,
   Gift,
+  Heart,
   HeartHandshake,
   Play,
   PlusCircle,
@@ -23,6 +24,10 @@ import {
 import {
   buildPuzzleWhatsAppShareUrl,
   createCustomPuzzle,
+  getClaimableCreatorMilestone,
+  hasLikedCustomPuzzle,
+  likeCustomPuzzle,
+  markCreatorMilestoneClaimed,
   subscribeToCommunityPuzzles,
   subscribeToLeaderboard,
 } from '../services/communityFeaturesService';
@@ -49,6 +54,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
 }) => {
   const {
     user,
+    adjustBalances,
     donateToCommunity,
     claimCommunityDonation,
     rewardPuzzleCreation,
@@ -745,48 +751,96 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               עדיין אין חידות קהילה. צרו את החידה הראשונה וקבלו בונוס מיידי!
             </div>
           ) : (
-            puzzles.map((puz) => (
-              <div
-                key={puz.id}
-                className="glass-card rounded-3xl p-4 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <Avatar avatar={puz.creatorAvatar} name={puz.creatorName} size="sm" />
-                  <div className="min-w-0">
-                    <div className="font-black text-sm truncate">חידה מאת {puz.creatorName}</div>
-                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold truncate">
-                      דוגמאות: {puz.validExamples.join(' · ')}
+            puzzles.map((puz) => {
+              const isMine = puz.creatorUid === user.uid;
+              const alreadyLiked = hasLikedCustomPuzzle(puz.id);
+              const milestone = isMine ? getClaimableCreatorMilestone(puz) : null;
+              return (
+                <div
+                  key={puz.id}
+                  className="glass-card rounded-3xl p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Avatar avatar={puz.creatorAvatar} name={puz.creatorName} size="sm" />
+                      <div className="min-w-0">
+                        <div className="font-black text-sm truncate">חידה מאת {puz.creatorName}</div>
+                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold truncate">
+                          דוגמאות: {puz.validExamples.join(' · ')}
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          נפתרה {puz.solvesCount} פעמים · ❤️ {puz.likesCount ?? 0} · פרס +{ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS} 🪙
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
-                      נפתרה {puz.solvesCount} פעמים · פרס פתרון +{ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS} 🪙
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {!isMine && (
+                        <button
+                          type="button"
+                          disabled={alreadyLiked}
+                          onClick={async () => {
+                            const ok = await likeCustomPuzzle(puz.id);
+                            if (ok) {
+                              sfx.match(soundOn);
+                              setNotice({ type: 'ok', text: 'תודה! סימנת לייק לחידה.' });
+                            }
+                          }}
+                          className={`min-h-10 px-2.5 rounded-xl text-[11px] font-black flex items-center gap-1 ${
+                            alreadyLiked
+                              ? 'bg-rose-500/20 text-rose-500 cursor-default'
+                              : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-500'
+                          }`}
+                          title="לייק לחידה"
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${alreadyLiked ? 'fill-rose-500' : ''}`} />
+                          {puz.likesCount ?? 0}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleSharePuzzle(puz)}
+                        className="min-h-10 px-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[11px] font-black flex items-center gap-1"
+                        title={`שתף וקבל +${ECONOMY_COSTS.SHARE_REWARD_COINS} 🪙`}
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        שתף
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.click(soundOn);
+                          onPlayCustomPuzzle?.(puz);
+                        }}
+                        className="min-h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black flex items-center gap-1"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-white" />
+                        שחק
+                      </button>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleSharePuzzle(puz)}
-                    className="min-h-10 px-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[11px] font-black flex items-center gap-1"
-                    title={`שתף וקבל +${ECONOMY_COSTS.SHARE_REWARD_COINS} 🪙`}
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    שתף
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.click(soundOn);
-                      onPlayCustomPuzzle?.(puz);
-                    }}
-                    className="min-h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black flex items-center gap-1"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-white" />
-                    שחק
-                  </button>
+                  {milestone && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        markCreatorMilestoneClaimed(puz.id, milestone.milestone);
+                        await adjustBalances(milestone.coins, milestone.gems);
+                        sfx.win(soundOn);
+                        setNotice({
+                          type: 'ok',
+                          text: `מזל טוב! חידתך הגיעה ל-${milestone.milestone} פותרים! קיבלת +${milestone.coins} 🪙${milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}!`,
+                        });
+                      }}
+                      className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      בונוס יוצר ({milestone.milestone} פותרים!): אסוף +{milestone.coins} 🪙{milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}
+                    </button>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

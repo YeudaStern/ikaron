@@ -272,6 +272,7 @@ export async function createCustomPuzzle(params: {
     invalidExamples,
     hints,
     solvesCount: 0,
+    likesCount: 0,
     createdAt: now,
     updatedAt: now,
   };
@@ -302,6 +303,80 @@ export async function recordCustomPuzzleSolve(puzzleId: string): Promise<void> {
   if (idx !== -1) {
     all[idx] = { ...all[idx], solvesCount: (all[idx].solvesCount ?? 0) + 1, updatedAt: Date.now() };
     saveLocalPuzzles(all);
+  }
+}
+
+const LIKED_PUZZLES_KEY = 'ikaron_liked_puzzles_v1';
+const CREATOR_MILESTONES_KEY = 'ikaron_creator_milestones_v1';
+
+export function hasLikedCustomPuzzle(puzzleId: string): boolean {
+  try {
+    const raw = localStorage.getItem(LIKED_PUZZLES_KEY);
+    const list = raw ? (JSON.parse(raw) as string[]) : [];
+    return list.includes(puzzleId);
+  } catch {
+    return false;
+  }
+}
+
+export async function likeCustomPuzzle(puzzleId: string): Promise<boolean> {
+  if (hasLikedCustomPuzzle(puzzleId)) return false;
+  try {
+    const raw = localStorage.getItem(LIKED_PUZZLES_KEY);
+    const list = raw ? (JSON.parse(raw) as string[]) : [];
+    localStorage.setItem(LIKED_PUZZLES_KEY, JSON.stringify([...list, puzzleId].slice(-200)));
+  } catch {
+    // ignore
+  }
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await updateDoc(doc(db, 'customPuzzles', puzzleId), {
+        likesCount: increment(1),
+        updatedAt: Date.now(),
+      });
+      return true;
+    } catch {
+      // fall through to local
+    }
+  }
+  const all = loadLocalPuzzles();
+  const idx = all.findIndex((p) => p.id === puzzleId);
+  if (idx !== -1) {
+    all[idx] = { ...all[idx], likesCount: (all[idx].likesCount ?? 0) + 1, updatedAt: Date.now() };
+    saveLocalPuzzles(all);
+  }
+  return true;
+}
+
+export function getClaimableCreatorMilestone(
+  puzzle: CustomPuzzle
+): { milestone: 5 | 10; coins: number; gems: number } | null {
+  try {
+    const raw = localStorage.getItem(CREATOR_MILESTONES_KEY);
+    const claimed = raw ? (JSON.parse(raw) as string[]) : [];
+    if (puzzle.solvesCount >= 10 && !claimed.includes(`${puzzle.id}:10`)) {
+      return { milestone: 10, coins: 200, gems: 1 };
+    }
+    if (puzzle.solvesCount >= 5 && !claimed.includes(`${puzzle.id}:5`)) {
+      return { milestone: 5, coins: 100, gems: 0 };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function markCreatorMilestoneClaimed(puzzleId: string, milestone: 5 | 10): void {
+  try {
+    const raw = localStorage.getItem(CREATOR_MILESTONES_KEY);
+    const claimed = raw ? (JSON.parse(raw) as string[]) : [];
+    const key = `${puzzleId}:${milestone}`;
+    if (!claimed.includes(key)) {
+      localStorage.setItem(CREATOR_MILESTONES_KEY, JSON.stringify([...claimed, key].slice(-200)));
+    }
+  } catch {
+    // ignore
   }
 }
 

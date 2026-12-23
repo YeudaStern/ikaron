@@ -134,6 +134,51 @@ async function callProxy<T>(action: string, payload: Record<string, unknown>): P
   }
 }
 
+// ============================================================================
+// AI RESPONSE CACHE (0ms instant response for repeated / common words)
+// ============================================================================
+const AI_CACHE_KEY = 'ikaron_ai_cache_v1';
+const AI_CACHE_MAX = 400;
+const memoryCache = new Map<string, unknown>();
+
+function loadCacheEntry<T>(key: string): T | null {
+  if (memoryCache.has(key)) {
+    return memoryCache.get(key) as T;
+  }
+  try {
+    const raw = sessionStorage.getItem(AI_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (key in parsed) {
+      memoryCache.set(key, parsed[key]);
+      return parsed[key] as T;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function saveCacheEntry(key: string, value: unknown): void {
+  if (memoryCache.size >= AI_CACHE_MAX) {
+    const firstKey = memoryCache.keys().next().value;
+    if (firstKey !== undefined) memoryCache.delete(firstKey);
+  }
+  memoryCache.set(key, value);
+  try {
+    const raw = sessionStorage.getItem(AI_CACHE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const keys = Object.keys(parsed);
+    if (keys.length >= AI_CACHE_MAX) {
+      delete parsed[keys[0]];
+    }
+    parsed[key] = value;
+    sessionStorage.setItem(AI_CACHE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export async function evaluatePlayerInput(params: {
   secretRule: string;
   validExamples: string[];
@@ -155,6 +200,10 @@ export async function evaluatePlayerInput(params: {
     };
   }
 
+  const cacheKey = `eval::${params.secretRule}::${params.inputType}::${cleaned}`;
+  const cached = loadCacheEntry<EvaluationResult>(cacheKey);
+  if (cached) return cached;
+
   const prompt = buildEvaluatorPrompt({
     secretRule: params.secretRule,
     validExamples: params.validExamples,
@@ -173,18 +222,21 @@ export async function evaluatePlayerInput(params: {
   });
 
   if (remote && remote.verdict && typeof remote.shortReply === 'string') {
+    saveCacheEntry(cacheKey, remote);
     return remote;
   }
 
-  await new Promise((r) => setTimeout(r, 240));
+  await new Promise((r) => setTimeout(r, 120));
 
-  return evaluateDeterministically({
+  const det = evaluateDeterministically({
     secretRule: params.secretRule,
     validExamples: params.validExamples,
     invalidExamples: params.invalidExamples,
     inputType: params.inputType,
     userInput: cleaned,
   });
+  saveCacheEntry(cacheKey, det);
+  return det;
 }
 
 export async function judgeFinalRuleGuess(params: {
@@ -204,6 +256,10 @@ export async function judgeFinalRuleGuess(params: {
     };
   }
 
+  const cacheKey = `judge::${params.secretRule}::${cleanedGuess}`;
+  const cached = loadCacheEntry<RuleJudgeResult>(cacheKey);
+  if (cached) return cached;
+
   const prompt = buildRuleJudgePrompt({
     secretRule: params.secretRule,
     userGuess: cleanedGuess,
@@ -216,11 +272,47 @@ export async function judgeFinalRuleGuess(params: {
   });
 
   if (remote && typeof remote.isCorrect === 'boolean') {
+    saveCacheEntry(cacheKey, remote);
     return remote;
   }
 
-  await new Promise((r) => setTimeout(r, 300));
-  return judgeDeterministically(params.secretRule, cleanedGuess);
+  await new Promise((r) => setTimeout(r, 150));
+  const det = judgeDeterministically(params.secretRule, cleanedGuess);
+  saveCacheEntry(cacheKey, det);
+  return det;
+}
+
+/**
+ * Server-side PvP rule judge (/api/pvp-judge) with graceful fallback to local judge.
+ */
+export async function judgePvpRuleServer(params: {
+  secretRule: string;
+  userGuess: string;
+}): Promise<RuleJudgeResult> {
+  try {
+    const res = await fetch('/api/pvp-judge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'judge',
+        secretRule: params.secretRule,
+        userGuess: params.userGuess,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as RuleJudgeResult & { fallback?: boolean };
+      if (!data.fallback && typeof data.isCorrect === 'boolean') {
+        return {
+          isCorrect: data.isCorrect,
+          confidence: data.confidence ?? (data.isCorrect ? 95 : 15),
+          feedback: data.feedback || (data.isCorrect ? 'כל הכבוד! פיצחת את הכלל!' : 'עדיין לא בדיוק. נסו לנסח אחרת.'),
+        };
+      }
+    }
+  } catch {
+    // Fallback to standard judge below
+  }
+  return judgeFinalRuleGuess(params);
 }
 
 export async function evaluateHeatMode(params: {
@@ -240,6 +332,10 @@ export async function evaluateHeatMode(params: {
     };
   }
 
+  const cacheKey = `heat::${params.secretRule}::${cleaned}`;
+  const cached = loadCacheEntry<HeatModeResult>(cacheKey);
+  if (cached) return cached;
+
   const prompt = buildHeatModePrompt({
     secretRule: params.secretRule,
     userHypothesis: cleaned,
@@ -252,11 +348,14 @@ export async function evaluateHeatMode(params: {
   });
 
   if (remote && typeof remote.heatScore === 'number' && remote.temperatureLabel) {
+    saveCacheEntry(cacheKey, remote);
     return remote;
   }
 
-  await new Promise((r) => setTimeout(r, 260));
-  return scoreHeatDeterministically(params.secretRule, cleaned);
+  await new Promise((r) => setTimeout(r, 150));
+  const det = scoreHeatDeterministically(params.secretRule, cleaned);
+  saveCacheEntry(cacheKey, det);
+  return det;
 }
 
 /**
