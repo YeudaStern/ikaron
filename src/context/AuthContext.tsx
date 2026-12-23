@@ -84,7 +84,12 @@ interface AuthContextValue {
     coinsEarned: number;
     gemsEarned: number;
   }) => Promise<void>;
-  recordGameLoss: (params: { hintsUsedInGame: number; freezeStreak?: boolean }) => Promise<void>;
+  recordGameLoss: (params: {
+    hintsUsedInGame: number;
+    freezeStreak?: boolean;
+    levelId?: number;
+    turnsUsed?: number;
+  }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -856,12 +861,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const recordGameLoss = useCallback(
-    async (params: { hintsUsedInGame: number; freezeStreak?: boolean }) => {
+    async (params: {
+      hintsUsedInGame: number;
+      freezeStreak?: boolean;
+      levelId?: number;
+      turnsUsed?: number;
+    }) => {
       if (!user) return;
       const canFreeze = Boolean(params.freezeStreak && user.gems >= ECONOMY_COSTS.STREAK_FREEZE_GEMS);
+      const nextCompleted = { ...user.completedLevels };
+      let nextLevel = user.currentLevel;
+      if (typeof params.levelId === 'number' && !nextCompleted[params.levelId]) {
+        nextCompleted[params.levelId] = {
+          stars: 0,
+          bestTurnsUsed: Math.max(1, params.turnsUsed ?? 1),
+          skipped: true,
+          completedAt: Date.now(),
+        };
+        if (params.levelId === user.currentLevel) {
+          nextLevel = user.currentLevel + 1;
+        }
+      }
       await persistProfile({
         ...user,
         gems: canFreeze ? user.gems - ECONOMY_COSTS.STREAK_FREEZE_GEMS : user.gems,
+        currentLevel: nextLevel,
+        completedLevels: nextCompleted,
         totalLosses: user.totalLosses + 1,
         hintsUsed: user.hintsUsed + params.hintsUsedInGame,
         currentStreak: canFreeze ? user.currentStreak : 0,

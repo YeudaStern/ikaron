@@ -24,7 +24,7 @@ export const Avatar: React.FC<AvatarProps> = ({ avatar, name = '', size = 'md', 
       <img
         src={avatar}
         alt={name || 'תמונת פרופיל'}
-        className={`${SIZE_MAP[size]} rounded-2xl object-cover ring-2 ring-indigo-500/40 shadow-md ${className}`}
+        className={`${SIZE_MAP[size]} rounded-2xl object-cover ring-2 ring-orange-500/40 shadow-md ${className}`}
       />
     );
   }

@@ -62,10 +62,10 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
       {/* Filter Pills + Sort Toggle */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
+          <Filter className="w-3.5 h-3.5 text-stone-400 shrink-0 ml-1" />
           {(
             [
-              { id: 'all', label: `הכל (${counts.all})`, activeClass: 'bg-slate-800 text-white dark:bg-white dark:text-slate-900' },
+              { id: 'all', label: `הכל (${counts.all})`, activeClass: 'bg-stone-800 text-white dark:bg-white dark:text-stone-900' },
               { id: 'match', label: `מתאים (${counts.match})`, activeClass: 'bg-emerald-500 text-white' },
               ...(counts.close > 0
                 ? [{ id: 'close' as const, label: `בכיוון (${counts.close})`, activeClass: 'bg-orange-500 text-white' }]
@@ -81,7 +81,7 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
               className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                 filter === pill.id
                   ? pill.activeClass
-                  : 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700/70'
+                  : 'bg-stone-200/70 dark:bg-stone-800/80 text-stone-600 dark:text-stone-300 hover:bg-stone-300/60 dark:hover:bg-stone-700/70'
               }`}
             >
               {pill.label}
@@ -93,7 +93,7 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
           <button
             type="button"
             onClick={() => setSortMode((m) => (m === 'proximity' ? 'recent' : 'proximity'))}
-            className="shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 flex items-center gap-1 hover:bg-indigo-500/25 transition-colors"
+            className="shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-orange-500/15 text-orange-600 dark:text-orange-300 border border-orange-500/25 flex items-center gap-1 hover:bg-orange-500/25 transition-colors"
             title={sortMode === 'proximity' ? 'ממוין לפי קרבה לכלל' : 'ממוין לפי זמן'}
           >
             {sortMode === 'proximity' ? (
@@ -113,7 +113,7 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
 
       {/* Entries Feed */}
       {filteredAndSorted.length === 0 ? (
-        <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="glass-card rounded-2xl p-6 text-center text-xs text-stone-500 dark:text-stone-400">
           {entries.length === 0 ? emptyMessage : 'אין רשומות בסינון הנוכחי.'}
         </div>
       ) : (
@@ -173,7 +173,7 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.22 }}
                   className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${cardStyle} ${
-                    isHighlighted ? 'ring-2 ring-indigo-500 shadow-lg' : ''
+                    isHighlighted ? 'ring-2 ring-orange-500 shadow-lg' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
@@ -192,7 +192,7 @@ export const DeductionBoard: React.FC<DeductionBoardProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="font-bold text-sm break-words">{entry.input}</div>
-                      <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                      <div className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
                         {entry.shortReply}
                       </div>
                     </div>

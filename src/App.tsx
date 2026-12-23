@@ -230,40 +230,50 @@ const AppShell: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion={user.reduceMotion ? 'always' : 'user'}>
-      <div className="min-h-dvh bg-gradient-to-b from-slate-100 via-slate-50 to-indigo-50/40 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/25 text-slate-900 dark:text-slate-50 transition-colors">
+      <div className="relative min-h-dvh overflow-x-hidden studio-canvas bg-[#f6f1e7] dark:bg-[#0c0b09] text-stone-900 dark:text-[#f7f3eb] transition-colors">
+        {/* Kinetic Ambient Studio Blobs (Tangerine + Teal, zero AI purple) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed -top-28 -right-24 w-72 h-72 rounded-full bg-orange-500/14 dark:bg-orange-500/12 blur-3xl animate-drift"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-20 -left-28 w-80 h-80 rounded-full bg-teal-500/14 dark:bg-teal-500/10 blur-3xl animate-drift-reverse"
+        />
+
         {isOffline && (
-          <div className="bg-amber-500 text-slate-950 text-xs font-bold py-2 px-4 text-center flex items-center justify-center gap-2 safe-top">
+          <div className="relative z-20 bg-amber-500 text-stone-950 text-xs font-bold py-2 px-4 text-center flex items-center justify-center gap-2 safe-top">
             <WifiOff className="w-3.5 h-3.5" />
             אין חיבור לאינטרנט: המשחק ממשיך לעבוד במצב מקומי.
           </div>
         )}
 
         {referralBanner && (
-          <div className="bg-emerald-500 text-white text-xs font-black py-2.5 px-4 text-center flex items-center justify-center gap-2">
+          <div className="relative z-20 bg-emerald-500 text-white text-xs font-black py-2.5 px-4 text-center flex items-center justify-center gap-2">
             <Sparkles className="w-4 h-4 shrink-0" />
             <span>{referralBanner}</span>
           </div>
         )}
 
-        <main className="max-w-lg mx-auto px-4 safe-top pt-4">
+        <main className="relative z-10 max-w-lg mx-auto px-4 safe-top pt-4">
           <AnimatePresence mode="wait">
             {playingSpeedRun ? (
               <motion.div
                 key="speed-run"
-                initial={{ opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 16 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -12 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               >
                 <SpeedRunScreen onBack={() => navigateTo('home', null)} />
               </motion.div>
             ) : activeLevel ? (
               <motion.div
                 key={`game-${gameMode}-${activeLevel.id}`}
-                initial={{ opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 16 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0, scale: 0.97, x: -18 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.97, x: 18 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               >
                 <GameScreen
                   key={`${gameMode}-${activeLevel.id}`}
@@ -307,7 +317,13 @@ const AppShell: React.FC = () => {
                     onGoToCommunity={() => navigateTo('community', null)}
                   />
                 )}
-                {activeTab === 'profile' && <ProfileScreen initialPasswordCode={emailPasswordCode} />}
+                {activeTab === 'profile' && (
+                  <ProfileScreen
+                    initialPasswordCode={emailPasswordCode}
+                    onGoToCommunity={() => navigateTo('community', null)}
+                    onPlayCustomPuzzle={openCustomPuzzle}
+                  />
+                )}
               </motion.div>
             )}
           </AnimatePresence>
