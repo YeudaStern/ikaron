@@ -78,17 +78,17 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center p-4 safe-top safe-bottom bg-gradient-to-b from-slate-100 via-indigo-50/40 to-slate-100 dark:from-slate-950 dark:via-indigo-950/30 dark:to-slate-950">
+    <div className="min-h-dvh flex flex-col items-center justify-center p-4 safe-top safe-bottom bg-gradient-to-b from-stone-100 via-orange-50/40 to-stone-100 dark:from-stone-950 dark:via-orange-950/30 dark:to-stone-950">
       <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 shadow-xl shadow-indigo-500/30 mb-3">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-orange-500 via-amber-500 to-cyan-500 shadow-xl shadow-orange-500/30 mb-3">
             <Sparkles className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-l from-indigo-500 via-violet-500 to-cyan-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-l from-orange-500 via-amber-500 to-cyan-500 bg-clip-text text-transparent">
             עיקרון
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-1 text-sm">
+          <p className="text-stone-600 dark:text-stone-400 mt-1 text-sm">
             משחק חשיבה אינדוקטיבי · גלו את הכלל הנסתר בעברית
           </p>
         </div>
@@ -102,7 +102,7 @@ export const AuthScreen: React.FC = () => {
                 type="button"
                 disabled={googleLoading || submitting}
                 onClick={handleGoogleSignIn}
-                className="w-full min-h-12 py-3 px-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 disabled:opacity-60"
+                className="w-full min-h-12 py-3 px-4 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-100 font-bold text-sm shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 disabled:opacity-60"
               >
                 {googleLoading ? (
                   <LoadingSpinner inline size="sm" label="מתחבר עם Google..." />
@@ -131,13 +131,13 @@ export const AuthScreen: React.FC = () => {
                 )}
               </button>
 
-              <div className="flex items-center gap-3 text-[11px] text-slate-400">
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
+              <div className="flex items-center gap-3 text-[11px] text-stone-400">
+                <div className="flex-1 h-px bg-stone-200 dark:bg-stone-800" />
                 <span>או באמצעות אימייל וסיסמה</span>
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
+                <div className="flex-1 h-px bg-stone-200 dark:bg-stone-800" />
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-stone-200/70 dark:bg-stone-800/80">
                 <button
                   type="button"
                   onClick={() => {
@@ -147,8 +147,8 @@ export const AuthScreen: React.FC = () => {
                   }}
                   className={`min-h-11 text-sm font-bold rounded-xl transition-all ${
                     mode === 'login'
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                      : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
                   התחברות
@@ -162,8 +162,8 @@ export const AuthScreen: React.FC = () => {
                   }}
                   className={`min-h-11 text-sm font-bold rounded-xl transition-all ${
                     mode === 'signup'
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                      : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
                   הרשמה
@@ -175,7 +175,7 @@ export const AuthScreen: React.FC = () => {
           {mode === 'reset' && (
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-indigo-500" />
+                <KeyRound className="w-5 h-5 text-orange-500" />
                 איפוס סיסמה
               </h2>
               <button
@@ -185,7 +185,7 @@ export const AuthScreen: React.FC = () => {
                   setError(null);
                   setInfo(null);
                 }}
-                className="text-xs font-semibold text-indigo-500 hover:underline"
+                className="text-xs font-semibold text-orange-500 hover:underline"
               >
                 חזרה להתחברות
               </button>
@@ -222,29 +222,29 @@ export const AuthScreen: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'signup' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-400 mb-1.5">
                   שם תצוגה
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="למשל: דניאל"
-                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-stone-400 mb-1.5">
                 אימייל
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   required
@@ -252,7 +252,7 @@ export const AuthScreen: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-left"
+                  className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm text-left"
                 />
               </div>
             </div>
@@ -260,7 +260,7 @@ export const AuthScreen: React.FC = () => {
             {mode !== 'reset' && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <label className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                     סיסמה
                   </label>
                   {mode === 'login' && (
@@ -271,14 +271,14 @@ export const AuthScreen: React.FC = () => {
                         setError(null);
                         setInfo(null);
                       }}
-                      className="text-xs text-indigo-500 hover:underline font-medium"
+                      className="text-xs text-orange-500 hover:underline font-medium"
                     >
                       שכחתי סיסמה
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     required
@@ -287,7 +287,7 @@ export const AuthScreen: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="לפחות 6 תווים"
-                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-left"
+                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm text-left"
                   />
                 </div>
               </div>
@@ -296,11 +296,11 @@ export const AuthScreen: React.FC = () => {
             {/* Double Password Confirmation on Initial Sign Up */}
             {mode === 'signup' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-400 mb-1.5">
                   אימות סיסמה (הזינו שוב)
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     required
@@ -309,10 +309,10 @@ export const AuthScreen: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="הקלידו שוב את הסיסמה"
-                    className={`w-full min-h-12 pr-10 pl-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border text-sm text-left focus:outline-none focus:ring-2 ${
+                    className={`w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border text-sm text-left focus:outline-none focus:ring-2 ${
                       confirmPassword && confirmPassword !== password
                         ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-slate-200 dark:border-slate-700 focus:ring-indigo-500'
+                        : 'border-stone-200 dark:border-stone-700 focus:ring-orange-500'
                     }`}
                   />
                 </div>
@@ -325,7 +325,7 @@ export const AuthScreen: React.FC = () => {
             <button
               type="submit"
               disabled={submitting || googleLoading}
-              className="w-full min-h-12 py-3.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full min-h-12 py-3.5 rounded-2xl bg-gradient-to-l from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-sm shadow-lg shadow-orange-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {submitting ? (
                 <LoadingSpinner inline size="sm" label="מתחבר..." />
@@ -345,11 +345,11 @@ export const AuthScreen: React.FC = () => {
           </form>
 
           {/* Instant Demo Entry */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="pt-4 border-t border-stone-200 dark:border-stone-800">
             <button
               type="button"
               onClick={() => loginAsDemo()}
-              className="w-full min-h-12 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all flex items-center justify-center gap-2"
+              className="w-full min-h-12 rounded-2xl bg-stone-200/70 dark:bg-stone-800/80 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs transition-all flex items-center justify-center gap-2"
             >
               <Sparkles className="w-4 h-4 text-amber-500" />
               כניסה מהירה כשחקן אורח / דמו

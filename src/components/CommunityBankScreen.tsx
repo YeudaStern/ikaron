@@ -262,7 +262,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
             <HeartHandshake className="w-6 h-6 text-emerald-500" />
             בנק הקהילה · תרומות
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
             משיכה ישירה ללא קוד · תרומה מזכה בבונוסים ונקודות נדיבות
           </p>
         </div>
@@ -271,7 +271,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
             <Coins className="w-4 h-4" />
             <span>{user.coins}</span>
           </div>
-          <div className="glass-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1 text-xs font-black text-fuchsia-500">
+          <div className="glass-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1 text-xs font-black text-rose-500">
             <Gem className="w-4 h-4" />
             <span>{user.gems}</span>
           </div>
@@ -285,18 +285,18 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
             <Gift className="w-4 h-4" />
             מכסת המשיכה היומית שלך
           </span>
-          <span className="text-[11px] text-slate-500">מתאפס בכל יום</span>
+          <span className="text-[11px] text-stone-500">מתאפס בכל יום</span>
         </div>
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/60 flex items-center justify-between">
-            <span className="text-slate-500">מטבעות זמינים:</span>
+          <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-stone-900/60 flex items-center justify-between">
+            <span className="text-stone-500">מטבעות זמינים:</span>
             <span className="font-black text-amber-500">
               {limits.remainingCoins} / {ECONOMY_COSTS.DAILY_CLAIM_COINS_CAP} 🪙
             </span>
           </div>
-          <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/60 flex items-center justify-between">
-            <span className="text-slate-500">גבישים זמינים:</span>
-            <span className="font-black text-fuchsia-500">
+          <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-stone-900/60 flex items-center justify-between">
+            <span className="text-stone-500">גבישים זמינים:</span>
+            <span className="font-black text-rose-500">
               {limits.remainingGems} / {ECONOMY_COSTS.DAILY_CLAIM_GEMS_CAP} 💎
             </span>
           </div>
@@ -310,7 +310,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
             <Award className="w-5 h-5 text-amber-500" />
             <div>
               <div className="text-xs font-black">דרגת הנדיבות שלך</div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-stone-500">
                 {generosityPoints} נקודות נדיבות · נתרמו {user.totalCoinsDonated ?? 0} 🪙 ו-{user.totalGemsDonated ?? 0} 💎
               </div>
             </div>
@@ -321,13 +321,13 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
         </div>
         {rank.nextPoints && (
           <div className="space-y-1">
-            <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
               <div
                 style={{ width: `${nextRankPct}%` }}
                 className="h-full rounded-full bg-gradient-to-l from-amber-500 to-emerald-500 transition-all"
               />
             </div>
-            <div className="text-[10px] text-slate-500 text-left">
+            <div className="text-[10px] text-stone-500 text-left">
               עוד {rank.nextPoints - generosityPoints} נקודות לדרגה הבאה
             </div>
           </div>
@@ -347,7 +347,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
       )}
 
       {/* Sub-Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70">
+      <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-stone-200/70 dark:bg-stone-800/70">
         <button
           type="button"
           onClick={() => {
@@ -356,8 +356,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           }}
           className={`min-h-11 rounded-xl text-[11px] font-black transition-all flex flex-col items-center justify-center gap-0.5 ${
             subTab === 'claim'
-              ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-stone-900 text-emerald-600 dark:text-emerald-400 shadow'
+              : 'text-stone-600 dark:text-stone-400'
           }`}
         >
           <Gift className="w-4 h-4" />
@@ -371,8 +371,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           }}
           className={`min-h-11 rounded-xl text-[11px] font-black transition-all flex flex-col items-center justify-center gap-0.5 ${
             subTab === 'donate'
-              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow'
+              : 'text-stone-600 dark:text-stone-400'
           }`}
         >
           <Sparkles className="w-4 h-4" />
@@ -386,8 +386,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           }}
           className={`min-h-11 rounded-xl text-[11px] font-black transition-all flex flex-col items-center justify-center gap-0.5 ${
             subTab === 'puzzles'
-              ? 'bg-white dark:bg-slate-900 text-violet-600 dark:text-violet-400 shadow'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-stone-900 text-amber-600 dark:text-amber-400 shadow'
+              : 'text-stone-600 dark:text-stone-400'
           }`}
         >
           <PlusCircle className="w-4 h-4" />
@@ -401,8 +401,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           }}
           className={`min-h-11 rounded-xl text-[11px] font-black transition-all flex flex-col items-center justify-center gap-0.5 ${
             subTab === 'leaderboard'
-              ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-stone-900 text-amber-600 dark:text-amber-400 shadow'
+              : 'text-stone-600 dark:text-stone-400'
           }`}
         >
           <Trophy className="w-4 h-4" />
@@ -415,15 +415,15 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
         <div className="space-y-2.5">
           {donations.length === 0 ? (
             <div className="glass-card rounded-3xl p-8 text-center space-y-2">
-              <HeartHandshake className="w-10 h-10 text-slate-400 mx-auto" />
+              <HeartHandshake className="w-10 h-10 text-stone-400 mx-auto" />
               <div className="font-black text-sm">אין כרגע תרומות פתוחות בקופה</div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-stone-500">
                 היו הראשונים לתרום לקהילה וקבלו בונוס מיידי של גבישים / מטבעות ונקודות נדיבות!
               </p>
               <button
                 type="button"
                 onClick={() => setSubTab('donate')}
-                className="mt-2 px-4 py-2.5 rounded-2xl bg-indigo-500 text-white text-xs font-black"
+                className="mt-2 px-4 py-2.5 rounded-2xl bg-orange-500 text-white text-xs font-black"
               >
                 תרום עכשיו
               </button>
@@ -450,19 +450,19 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                         </span>
                       </div>
                       <div className="text-xs font-bold flex items-center gap-1.5">
-                        <span className={isCoins ? 'text-amber-500' : 'text-fuchsia-500'}>
+                        <span className={isCoins ? 'text-amber-500' : 'text-rose-500'}>
                           נותרו {don.remainingAmount} מתוך {don.originalAmount}{' '}
                           {isCoins ? 'מטבעות 🪙' : 'גבישים 💎'}
                         </span>
                       </div>
                       {don.note && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">"{don.note}"</p>
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400">"{don.note}"</p>
                       )}
                     </div>
                   </div>
 
                   {isOwn ? (
-                    <span className="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-500">
+                    <span className="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-500">
                       התרומה שלך
                     </span>
                   ) : (
@@ -474,8 +474,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                         claimable > 0
                           ? isCoins
                             ? 'bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow'
-                            : 'bg-gradient-to-l from-fuchsia-500 to-violet-600 text-white shadow'
-                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                            : 'bg-gradient-to-l from-rose-500 to-amber-600 text-white shadow'
+                          : 'bg-stone-200 dark:bg-stone-800 text-stone-500'
                       }`}
                     >
                       {busyId === don.id ? (
@@ -498,7 +498,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
       {subTab === 'donate' && (
         <form onSubmit={handleDonate} className="glass-card rounded-3xl p-5 space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-500">מה תרצו לתרום לקהילה?</label>
+            <label className="text-xs font-bold text-stone-500">מה תרצו לתרום לקהילה?</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -506,7 +506,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                 className={`min-h-12 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   currency === 'coins'
                     ? 'border-amber-500 bg-amber-500/15 text-amber-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/50'
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/50'
                 }`}
               >
                 <Coins className="w-4 h-4" />
@@ -517,8 +517,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                 onClick={() => handleSelectCurrency('gems')}
                 className={`min-h-12 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   currency === 'gems'
-                    ? 'border-fuchsia-500 bg-fuchsia-500/15 text-fuchsia-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/50'
+                    ? 'border-rose-500 bg-rose-500/15 text-rose-500'
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/50'
                 }`}
               >
                 <Gem className="w-4 h-4" />
@@ -529,7 +529,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
 
           {/* Presets */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-500">בחרו כמות</label>
+            <label className="text-xs font-bold text-stone-500">בחרו כמות</label>
             <div className="grid grid-cols-4 gap-2">
               {(currency === 'coins' ? COIN_PRESETS : GEM_PRESETS).map((preset) => (
                 <button
@@ -541,8 +541,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   }}
                   className={`min-h-11 rounded-2xl border text-xs font-black transition-all ${
                     parsedAmount === preset
-                      ? 'border-indigo-500 bg-indigo-500/15 text-indigo-500'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/50'
+                      ? 'border-orange-500 bg-orange-500/15 text-orange-500'
+                      : 'border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/50'
                   }`}
                 >
                   {preset} {currency === 'coins' ? '🪙' : '💎'}
@@ -556,26 +556,26 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="כמות מותאמת אישית..."
-              className="w-full min-h-12 px-4 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
 
           {/* Optional Note */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-500">הקדשה קצרה לשחקנים (אופציונלי)</label>
+            <label className="text-xs font-bold text-stone-500">הקדשה קצרה לשחקנים (אופציונלי)</label>
             <input
               type="text"
               maxLength={80}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="לדוגמה: בהצלחה בשלבים הקשים! 🧠"
-              className="w-full min-h-12 px-4 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
 
           {/* Smart Reward Preview */}
-          <div className="p-4 rounded-2xl bg-gradient-to-l from-indigo-500/10 via-emerald-500/10 to-amber-500/10 border border-indigo-500/25 space-y-1.5">
-            <div className="text-xs font-black flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300">
+          <div className="p-4 rounded-2xl bg-gradient-to-l from-orange-500/10 via-emerald-500/10 to-amber-500/10 border border-orange-500/25 space-y-1.5">
+            <div className="text-xs font-black flex items-center gap-1.5 text-orange-600 dark:text-orange-300">
               <TrendingUp className="w-4 h-4" />
               התגמול החכם שתקבלו מיד על התרומה:
             </div>
@@ -584,7 +584,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                 +{previewRewards.generosityPoints} נקודות נדיבות
               </span>
               {previewRewards.bonusGems > 0 && (
-                <span className="px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300">
+                <span className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300">
                   +{previewRewards.bonusGems} גבישים 💎 בונוס
                 </span>
               )}
@@ -594,7 +594,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400">
               {currency === 'coins'
                 ? `כל ${ECONOMY_COSTS.DONATION_COINS_PER_BONUS_GEM} מטבעות שתתרמו מזכים אתכם ב-1 גביש 💎 בונוס!`
                 : `כל גביש שתתרמו מזכה אתכם ב-${ECONOMY_COSTS.DONATION_COINS_BONUS_PER_GEM} מטבעות 🪙 בונוס!`}
@@ -621,11 +621,11 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
       {/* TAB 3: COMMUNITY PUZZLES (CREATE + SHARE + PLAY) */}
       {subTab === 'puzzles' && (
         <div className="space-y-3">
-          <div className="glass-card rounded-3xl p-4 space-y-3 border border-violet-500/25">
+          <div className="glass-card rounded-3xl p-4 space-y-3 border border-amber-500/25">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-sm font-black">צור חידה משלך וקבל תגמול!</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-stone-500">
                   +{ECONOMY_COSTS.CREATE_PUZZLE_REWARD_COINS} 🪙 ו-+{ECONOMY_COSTS.CREATE_PUZZLE_REWARD_GEMS} 💎 על כל חידה (עד {ECONOMY_COSTS.CREATE_PUZZLE_DAILY_REWARD_CAP} ביום) + +{ECONOMY_COSTS.SHARE_REWARD_COINS} 🪙 על שיתוף!
                 </div>
               </div>
@@ -635,16 +635,16 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   sfx.click(soundOn);
                   setShowCreateForm((v) => !v);
                 }}
-                className="shrink-0 px-3.5 py-2 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black"
+                className="shrink-0 px-3.5 py-2 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-black"
               >
                 {showCreateForm ? 'סגור' : '+ צור חידה'}
               </button>
             </div>
 
             {showCreateForm && (
-              <form onSubmit={handleCreatePuzzle} className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <form onSubmit={handleCreatePuzzle} className="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500">הכלל הנסתר שלך</label>
+                  <label className="text-xs font-bold text-stone-500">הכלל הנסתר שלך</label>
                   <input
                     type="text"
                     required
@@ -652,7 +652,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                     value={pRule}
                     onChange={(e) => setPRule(e.target.value)}
                     placeholder="לדוגמה: מילים שמסתיימות באות ה"
-                    className="w-full min-h-11 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    className="w-full min-h-11 px-3.5 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
@@ -665,7 +665,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pValid1}
                       onChange={(e) => setPValid1(e.target.value)}
                       placeholder="מילה 1"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-emerald-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-emerald-500/30 text-xs"
                     />
                     <input
                       type="text"
@@ -673,7 +673,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pValid2}
                       onChange={(e) => setPValid2(e.target.value)}
                       placeholder="מילה 2"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-emerald-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-emerald-500/30 text-xs"
                     />
                     <input
                       type="text"
@@ -681,7 +681,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pValid3}
                       onChange={(e) => setPValid3(e.target.value)}
                       placeholder="מילה 3"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-emerald-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-emerald-500/30 text-xs"
                     />
                   </div>
                 </div>
@@ -695,7 +695,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pInvalid1}
                       onChange={(e) => setPInvalid1(e.target.value)}
                       placeholder="מילה 1"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-rose-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-rose-500/30 text-xs"
                     />
                     <input
                       type="text"
@@ -703,7 +703,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pInvalid2}
                       onChange={(e) => setPInvalid2(e.target.value)}
                       placeholder="מילה 2"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-rose-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-rose-500/30 text-xs"
                     />
                     <input
                       type="text"
@@ -711,27 +711,27 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       value={pInvalid3}
                       onChange={(e) => setPInvalid3(e.target.value)}
                       placeholder="מילה 3"
-                      className="min-h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-rose-500/30 text-xs"
+                      className="min-h-10 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-rose-500/30 text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500">רמז ראשון (אופציונלי)</label>
+                  <label className="text-xs font-bold text-stone-500">רמז ראשון (אופציונלי)</label>
                   <input
                     type="text"
                     maxLength={120}
                     value={pHint}
                     onChange={(e) => setPHint(e.target.value)}
                     placeholder="לדוגמה: שימו לב לסוף המילה..."
-                    className="w-full min-h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
+                    className="w-full min-h-10 px-3 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={creatingPuzzle}
-                  className="w-full min-h-12 rounded-2xl bg-gradient-to-l from-violet-600 to-indigo-600 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full min-h-12 rounded-2xl bg-gradient-to-l from-amber-600 to-orange-600 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {creatingPuzzle ? (
                     <LoadingSpinner inline size="sm" label="מפרסם..." />
@@ -747,7 +747,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           </div>
 
           {puzzles.length === 0 ? (
-            <div className="glass-card rounded-3xl p-8 text-center text-xs text-slate-500">
+            <div className="glass-card rounded-3xl p-8 text-center text-xs text-stone-500">
               עדיין אין חידות קהילה. צרו את החידה הראשונה וקבלו בונוס מיידי!
             </div>
           ) : (
@@ -768,7 +768,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                         <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold truncate">
                           דוגמאות: {puz.validExamples.join(' · ')}
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[10px] text-stone-500 mt-0.5">
                           נפתרה {puz.solvesCount} פעמים · ❤️ {puz.likesCount ?? 0} · פרס +{ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS} 🪙
                         </div>
                       </div>
@@ -812,7 +812,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                           sfx.click(soundOn);
                           onPlayCustomPuzzle?.(puz);
                         }}
-                        className="min-h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black flex items-center gap-1"
+                        className="min-h-10 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1"
                       >
                         <Play className="w-3.5 h-3.5 fill-white" />
                         שחק
@@ -832,7 +832,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                           text: `מזל טוב! חידתך הגיעה ל-${milestone.milestone} פותרים! קיבלת +${milestone.coins} 🪙${milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}!`,
                         });
                       }}
-                      className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
+                      className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
                     >
                       <Sparkles className="w-4 h-4" />
                       בונוס יוצר ({milestone.milestone} פותרים!): אסוף +{milestone.coins} 🪙{milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}
@@ -858,7 +858,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               className={`min-h-10 rounded-2xl text-xs font-black border transition-all ${
                 leaderboardMode === 'generosityPoints'
                   ? 'border-amber-500 bg-amber-500/15 text-amber-500'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                  : 'border-stone-200 dark:border-stone-800 text-stone-500'
               }`}
             >
               💛 אגדות הנדיבות
@@ -871,8 +871,8 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               }}
               className={`min-h-10 rounded-2xl text-xs font-black border transition-all ${
                 leaderboardMode === 'totalWins'
-                  ? 'border-indigo-500 bg-indigo-500/15 text-indigo-500'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                  ? 'border-orange-500 bg-orange-500/15 text-orange-500'
+                  : 'border-stone-200 dark:border-stone-800 text-stone-500'
               }`}
             >
               🧠 מפצחי העל
@@ -880,7 +880,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           </div>
 
           {leaderboard.length === 0 ? (
-            <div className="glass-card rounded-3xl p-8 text-center text-xs text-slate-500">
+            <div className="glass-card rounded-3xl p-8 text-center text-xs text-stone-500">
               טבלת המובילים תתמלא ברגע ששחקנים יפתרו שלבים או יתרמו לקהילה!
             </div>
           ) : (
@@ -892,7 +892,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   <div
                     key={entry.uid}
                     className={`glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 ${
-                      isMe ? 'ring-2 ring-indigo-500/50 border-indigo-500/40' : ''
+                      isMe ? 'ring-2 ring-orange-500/50 border-orange-500/40' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -902,7 +902,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                         <div className="font-black text-sm truncate">
                           {entry.displayName} {isMe && '(אתם)'}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-stone-500">
                           שלב {entry.currentLevel} · שיא רצף: {entry.bestStreak}
                         </div>
                       </div>

@@ -224,7 +224,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
         <button
           type="button"
           onClick={onBack}
-          className="tap-target rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 flex items-center justify-center"
+          className="tap-target rounded-2xl bg-stone-200/70 dark:bg-stone-800 hover:bg-stone-300/70 dark:hover:bg-stone-700 flex items-center justify-center"
           aria-label="חזרה"
         >
           <ArrowRight className="w-5 h-5" />
@@ -234,7 +234,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
             <Zap className="w-3.5 h-3.5" />
             אתגר מהירות (90 שניות)
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-[11px] text-stone-500 dark:text-stone-400">
             שיא שבועי אישי: {weeklyBest.bestScore} כללים
           </div>
         </div>
@@ -256,31 +256,31 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
           </div>
           <div>
             <h2 className="text-2xl font-black">אתגר המהירות!</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              יש לכם 90 שניות לפצח כמה שיותר כללים ברצף. הכניסה חינם!
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+              יש לכם 90 שניות לפצח כמה שיותר כללים ברצף.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">זמן</div>
+            <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
+              <div className="text-stone-500 text-[10px]">זמן</div>
               <div className="font-black text-amber-500 text-sm mt-0.5">90 שניות</div>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">פרס לכלל</div>
+            <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
+              <div className="text-stone-500 text-[10px]">פרס לכלל</div>
               <div className="font-black text-emerald-500 text-sm mt-0.5">+{COINS_PER_SOLVE} 🪙</div>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">שיא שבועי</div>
-              <div className="font-black text-indigo-500 text-sm mt-0.5">{weeklyBest.bestScore}</div>
+            <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
+              <div className="text-stone-500 text-[10px]">שיא שבועי</div>
+              <div className="font-black text-orange-500 text-sm mt-0.5">{weeklyBest.bestScore}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={startRun}
-            className="w-full min-h-13 rounded-2xl bg-gradient-to-l from-amber-500 via-orange-500 to-rose-600 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2"
+            className="w-full min-h-13 rounded-2xl bg-gradient-to-l from-orange-500 via-amber-500 to-rose-600 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-white" />
-            התחל ריצת מהירות חינם!
+            התחל ריצת מהירות!
           </button>
         </motion.div>
       )}
@@ -299,7 +299,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
                 {secondsLeft} שניות נותרו
               </span>
             </div>
-            <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div className="h-2.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
               <div
                 className={`h-full transition-all duration-1000 ${
                   secondsLeft <= 15 ? 'bg-rose-500' : 'bg-gradient-to-l from-amber-500 to-emerald-500'
@@ -312,11 +312,11 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
           {/* Examples */}
           <div className="glass-card rounded-3xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-indigo-500">דוגמאות לכלל הנוכחי</span>
+              <span className="text-xs font-black text-orange-500">דוגמאות לכלל הנוכחי</span>
               <button
                 type="button"
                 onClick={handleSkipCurrent}
-                className="text-[11px] font-bold text-slate-500 hover:text-indigo-500 flex items-center gap-1"
+                className="text-[11px] font-bold text-stone-500 hover:text-orange-500 flex items-center gap-1"
               >
                 <SkipForward className="w-3.5 h-3.5" />
                 דלג כלל
@@ -346,7 +346,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
                 value={guessInput}
                 onChange={(e) => setGuessInput(e.target.value)}
                 placeholder="מה הכלל? למשל: מילים בנות 4 אותיות..."
-                className="flex-1 min-h-12 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="flex-1 min-h-12 px-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               <button
                 type="submit"
@@ -361,19 +361,19 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
 
           {/* Quick Word Test */}
           <form onSubmit={handleTestWord} className="glass-card rounded-3xl p-4 space-y-2.5">
-            <div className="text-xs font-bold text-slate-500">בדיקת מילה מהירה</div>
+            <div className="text-xs font-bold text-stone-500">בדיקת מילה מהירה</div>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={wordInput}
                 onChange={(e) => setWordInput(e.target.value)}
                 placeholder="הקלידו מילה לבדיקה..."
-                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <button
                 type="submit"
                 disabled={busy || !wordInput.trim()}
-                className="min-h-11 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1 disabled:opacity-50"
+                className="min-h-11 px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs flex items-center gap-1 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 בדוק

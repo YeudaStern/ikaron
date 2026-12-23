@@ -10,12 +10,12 @@ interface OnboardingModalProps {
 const STEPS = [
   {
     icon: Sparkles,
-    gradient: 'from-indigo-500 to-violet-600',
+    gradient: 'from-orange-500 to-rose-600',
     title: 'ברוכים הבאים לעיקרון!',
     subtitle: 'בכל שלב מסתתר כלל לוגי בעברית. המטרה שלכם היא לגלות אותו.',
     bullets: [
       'בדקו מילים בעברית או שאלו שאלות כן/לא כדי לקבל רמזים.',
-      'הכניסה לכל השלבים היא חינם לגמרי.',
+      'ככל שהשלב מאתגר יותר, תקבלו יותר ניסיונות לפצח את הכלל.',
     ],
   },
   {
@@ -73,7 +73,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
               type="button"
               onClick={handleClose}
               aria-label="סגור מדריך"
-              className="absolute top-4 left-4 w-9 h-9 rounded-xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white"
+              className="absolute top-4 left-4 w-9 h-9 rounded-xl bg-stone-200/70 dark:bg-stone-800 flex items-center justify-center text-stone-500 hover:text-stone-800 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -84,20 +84,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
               >
                 <Icon className="w-7 h-7" />
               </div>
-              <div className="text-[11px] font-bold text-indigo-500">
+              <div className="text-[11px] font-bold text-orange-500">
                 מדריך מהיר · שלב {stepIdx + 1} מתוך {STEPS.length}
               </div>
               <h2 className="text-xl font-black">{step.title}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{step.subtitle}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">{step.subtitle}</p>
             </div>
 
             <div className="space-y-2 text-right">
               {step.bullets.map((b, i) => (
                 <div
                   key={i}
-                  className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 text-xs font-semibold flex items-start gap-2"
+                  className="p-3 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 text-xs font-semibold flex items-start gap-2"
                 >
-                  <Brain className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                  <Brain className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </div>
               ))}
@@ -108,7 +108,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
                 <span
                   key={i}
                   className={`h-1.5 rounded-full transition-all ${
-                    i === stepIdx ? 'w-6 bg-indigo-500' : 'w-1.5 bg-slate-300 dark:bg-slate-700'
+                    i === stepIdx ? 'w-6 bg-orange-500' : 'w-1.5 bg-stone-300 dark:bg-stone-700'
                   }`}
                 />
               ))}
@@ -119,7 +119,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
                 <button
                   type="button"
                   onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-                  className="min-h-12 px-4 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                  className="min-h-12 px-4 rounded-2xl bg-stone-200 dark:bg-stone-800 text-xs font-bold"
                 >
                   הקודם
                 </button>

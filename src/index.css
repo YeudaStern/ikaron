@@ -11,15 +11,80 @@
 
   body {
     overscroll-behavior-y: none;
+    background-color: #f6f1e7;
+    color: #1c1917;
+  }
+
+  .dark body {
+    background-color: #0c0b09;
+    color: #f7f3eb;
   }
 }
 
+/* Tactile Indie Studio Card Surface (Editorial Paper / Volcanic Obsidian) */
 .glass-card {
-  @apply bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg shadow-slate-900/5 dark:shadow-black/30;
+  @apply bg-[#fffdf8]/95 dark:bg-[#171512]/90 backdrop-blur-xl border border-stone-200/90 dark:border-stone-800/90 shadow-[0_4px_0_0_rgba(28,25,23,0.06)] dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.65)];
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
 }
 
 .glass-panel {
-  @apply bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800/80;
+  @apply bg-[#fffdf8]/95 dark:bg-[#141210]/95 backdrop-blur-2xl border border-stone-200/90 dark:border-stone-800/90;
+}
+
+/* Subtle tactile dot-matrix studio canvas */
+.studio-canvas {
+  background-image: radial-gradient(rgba(28, 25, 23, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .studio-canvas {
+  background-image: radial-gradient(rgba(255, 245, 230, 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes kinetic-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes kinetic-drift-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 16px, 0) scale(1.08);
+  }
+}
+
+@keyframes kinetic-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.animate-drift {
+  animation: kinetic-drift 11s ease-in-out infinite;
+}
+
+.animate-drift-reverse {
+  animation: kinetic-drift-reverse 13s ease-in-out infinite;
+}
+
+.kinetic-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  animation: kinetic-sheen 4.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .safe-top {
@@ -57,9 +122,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(249, 115, 22, 0.35);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(249, 115, 22, 0.6);
 }

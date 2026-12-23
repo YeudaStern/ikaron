@@ -1,18 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  BookOpen,
   Camera,
   Check,
+  ChevronLeft,
   Coins,
   Copy,
   Flame,
   Gem,
+  Heart,
   KeyRound,
   LogOut,
   Mail,
   Moon,
+  Play,
+  Search,
   Send,
+  Share2,
   Shield,
   Sparkles,
   Sun,
@@ -23,8 +29,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { ECONOMY_COSTS, PRESET_AVATARS, type CoinTransferRecord } from '../types/game';
+import { ECONOMY_COSTS, PRESET_AVATARS, type CoinTransferRecord, type CustomPuzzle } from '../types/game';
 import { computeTransferFee, getTodayDateKey, getTransferHistory } from '../services/economyService';
+import {
+  buildPuzzleWhatsAppShareUrl,
+  subscribeToCommunityPuzzles,
+} from '../services/communityFeaturesService';
 import { Avatar } from './Avatar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LoadingSpinner } from './LoadingSpinner';
@@ -32,9 +42,15 @@ import { sfx } from '../utils/sound';
 
 interface ProfileScreenProps {
   initialPasswordCode?: string | null;
+  onGoToCommunity?: () => void;
+  onPlayCustomPuzzle?: (puzzle: CustomPuzzle) => void;
 }
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCode }) => {
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({
+  initialPasswordCode,
+  onGoToCommunity,
+  onPlayCustomPuzzle,
+}) => {
   const {
     user,
     logout,
@@ -43,6 +59,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
     requestPasswordChangeCode,
     verifyAndChangePassword,
     sendCoins,
+    recordShareReward,
     isLocalMode,
   } = useAuth();
 
@@ -67,6 +84,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
   const [transfers, setTransfers] = useState<CoinTransferRecord[]>([]);
   const [sendingCoins, setSendingCoins] = useState(false);
 
+  // My published puzzles state
+  const [allPuzzles, setAllPuzzles] = useState<CustomPuzzle[]>([]);
+  const [puzzleSearch, setPuzzleSearch] = useState('');
+
   // Confirm Dialog state for critical actions
   const [confirmAction, setConfirmAction] = useState<
     null | 'logout' | 'transfer' | 'email' | 'password'
@@ -88,6 +109,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
       getTransferHistory(user.uid).then(setTransfers).catch(() => {});
     }
   }, [user?.uid, user?.coins]);
+
+  useEffect(() => {
+    const unsub = subscribeToCommunityPuzzles((list) => setAllPuzzles(list));
+    return () => unsub();
+  }, []);
+
+  const myPuzzles = useMemo(() => {
+    if (!user) return [];
+    const mine = allPuzzles.filter((p) => p.creatorUid === user.uid);
+    const q = puzzleSearch.trim().toLowerCase();
+    if (!q) return mine;
+    return mine.filter(
+      (p) =>
+        p.secretRule.toLowerCase().includes(q) ||
+        p.validExamples.some((w) => w.toLowerCase().includes(q)) ||
+        p.invalidExamples.some((w) => w.toLowerCase().includes(q)) ||
+        p.hints.some((h) => h.toLowerCase().includes(q))
+    );
+  }, [allPuzzles, user, puzzleSearch]);
 
   if (!user) return null;
 
@@ -246,7 +286,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
             type="button"
             disabled={uploadingPhoto}
             onClick={() => fileRef.current?.click()}
-            className="absolute -bottom-1.5 -left-1.5 w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg flex items-center justify-center border-2 border-white dark:border-slate-900"
+            className="absolute -bottom-1.5 -left-1.5 w-8 h-8 rounded-full bg-orange-600 hover:bg-orange-500 text-white shadow-lg flex items-center justify-center border-2 border-white dark:border-stone-900"
             aria-label="שנה תמונת פרופיל"
             title="שנה תמונת פרופיל"
           >
@@ -257,11 +297,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
 
         <div className="flex-1 min-w-0">
           <h2 className="text-xl font-black truncate">{user.displayName}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="ltr">
+          <p className="text-xs text-stone-500 dark:text-stone-400 truncate" dir="ltr">
             {user.email}
           </p>
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 border border-indigo-500/30">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-500 border border-orange-500/30">
               שלב נוכחי: {user.currentLevel}
             </span>
             {isLocalMode && (
@@ -289,26 +329,50 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
         </motion.div>
       )}
 
-      {/* Dual Currency Wallet */}
+      {/* Dual Currency Wallet (Clickable -> Coins / Community Page) */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="glass-card rounded-2xl p-4 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
-            <Coins className="w-6 h-6" />
+        <motion.button
+          type="button"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={() => {
+            sfx.click(user.soundEnabled);
+            onGoToCommunity?.();
+          }}
+          className="glass-card rounded-2xl p-4 flex items-center justify-between gap-2 text-right hover:border-amber-500/50 transition-all cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+              <Coins className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xl font-black text-amber-500">{user.coins}</div>
+              <div className="text-[11px] text-stone-500 font-semibold">מטבעות זהב</div>
+            </div>
           </div>
-          <div>
-            <div className="text-xl font-black text-amber-500">{user.coins}</div>
-            <div className="text-[11px] text-slate-500 font-semibold">מטבעות זהב</div>
+          <ChevronLeft className="w-4 h-4 text-stone-400 shrink-0" />
+        </motion.button>
+        <motion.button
+          type="button"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={() => {
+            sfx.click(user.soundEnabled);
+            onGoToCommunity?.();
+          }}
+          className="glass-card rounded-2xl p-4 flex items-center justify-between gap-2 text-right hover:border-orange-500/50 transition-all cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+              <Gem className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xl font-black text-orange-500">{user.gems}</div>
+              <div className="text-[11px] text-stone-500 font-semibold">גבישים / ניצוצות</div>
+            </div>
           </div>
-        </div>
-        <div className="glass-card rounded-2xl p-4 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-fuchsia-500/15 text-fuchsia-500 flex items-center justify-center shrink-0">
-            <Gem className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-xl font-black text-fuchsia-500">{user.gems}</div>
-            <div className="text-[11px] text-slate-500 font-semibold">גבישים / ניצוצות</div>
-          </div>
-        </div>
+          <ChevronLeft className="w-4 h-4 text-stone-400 shrink-0" />
+        </motion.button>
       </div>
 
       {/* Stats Grid */}
@@ -316,18 +380,121 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
         <div className="glass-card rounded-2xl p-3.5 text-center">
           <Trophy className="w-5 h-5 text-amber-500 mx-auto mb-1" />
           <div className="text-lg font-black">{completedCount}</div>
-          <div className="text-[11px] text-slate-500">שלבים שנפתרו</div>
+          <div className="text-[11px] text-stone-500">שלבים שבוצעו</div>
         </div>
         <div className="glass-card rounded-2xl p-3.5 text-center">
           <Flame className="w-5 h-5 text-orange-500 mx-auto mb-1" />
           <div className="text-lg font-black">{user.currentStreak}</div>
-          <div className="text-[11px] text-slate-500">רצף (שיא: {user.bestStreak})</div>
+          <div className="text-[11px] text-stone-500">רצף (שיא: {user.bestStreak})</div>
         </div>
         <div className="glass-card rounded-2xl p-3.5 text-center">
-          <Sparkles className="w-5 h-5 text-cyan-500 mx-auto mb-1" />
+          <Sparkles className="w-5 h-5 text-teal-500 mx-auto mb-1" />
           <div className="text-lg font-black">{winRate}%</div>
-          <div className="text-[11px] text-slate-500">אחוז ניצחון</div>
+          <div className="text-[11px] text-stone-500">אחוז ניצחון</div>
         </div>
+      </div>
+
+      {/* My Published Puzzles (Organized + Search) */}
+      <div className="glass-card rounded-3xl p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-black text-sm flex items-center gap-1.5">
+            <BookOpen className="w-4 h-4 text-orange-500" />
+            החידות שכתבתי ופרסמתי ({allPuzzles.filter((p) => p.creatorUid === user.uid).length})
+          </h3>
+          {onGoToCommunity && (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click(user.soundEnabled);
+                onGoToCommunity();
+              }}
+              className="text-[11px] font-black text-orange-500 hover:underline"
+            >
+              + צור חידה
+            </button>
+          )}
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={puzzleSearch}
+            onChange={(e) => setPuzzleSearch(e.target.value)}
+            placeholder="חיפוש בחידות שכתבת (לפי כלל, דוגמאות או רמז)..."
+            className="w-full min-h-11 pr-10 pl-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+
+        {myPuzzles.length === 0 ? (
+          <div className="p-4 rounded-2xl bg-stone-100/70 dark:bg-stone-800/50 text-center text-xs text-stone-500">
+            {puzzleSearch.trim()
+              ? 'לא נמצאו חידות תואמות לחיפוש.'
+              : 'עדיין לא פרסמת חידות משלך. עבור ללשונית תרומות וקהילה כדי ליצור חידה ולהרוויח מטבעות!'}
+          </div>
+        ) : (
+          <div className="space-y-2.5 max-h-80 overflow-y-auto pl-1">
+            {myPuzzles.map((puz) => (
+              <div
+                key={puz.id}
+                className="p-3.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 border border-stone-200/80 dark:border-stone-700/70 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-black text-xs text-stone-900 dark:text-stone-100">
+                      הכלל: {puz.secretRule}
+                    </div>
+                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5 truncate">
+                      מתאים: {puz.validExamples.join(' · ')}
+                    </div>
+                    <div className="text-[10px] text-stone-500 mt-1 flex items-center gap-2">
+                      <span>נפתרה {puz.solvesCount} פעמים</span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-0.5 text-rose-500 font-bold">
+                        <Heart className="w-3 h-3 fill-rose-500" />
+                        {puz.likesCount ?? 0}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const url = buildPuzzleWhatsAppShareUrl(puz, user.transferCode);
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                        const { rewardedCoins } = await recordShareReward();
+                        sfx.match(user.soundEnabled);
+                        notify(
+                          'ok',
+                          rewardedCoins > 0
+                            ? `החידה שותפה! קיבלת +${rewardedCoins} 🪙 בונוס!`
+                            : 'החידה שותפה בהצלחה!'
+                        );
+                      }}
+                      className="min-h-9 px-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[11px] font-black flex items-center gap-1"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      שתף
+                    </button>
+                    {onPlayCustomPuzzle && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.click(user.soundEnabled);
+                          onPlayCustomPuzzle(puz);
+                        }}
+                        className="min-h-9 px-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-[11px] font-black flex items-center gap-1"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-white" />
+                        שחק
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Peer-to-Peer Coin Transfer */}
@@ -337,22 +504,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
             <Send className="w-4 h-4 text-amber-500 rotate-180" />
             העברת מטבעות לפי קוד
           </h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-stone-500 mt-0.5">
             מגבלה יומית: {remainingCap}/{ECONOMY_COSTS.TRANSFER_DAILY_CAP} · עמלה 5% (מינ׳ 5)
           </p>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-between gap-2">
+        <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80 flex items-center justify-between gap-2">
           <div>
-            <div className="text-[10px] text-slate-500 font-semibold">הקוד האישי שלך לקבלת מטבעות:</div>
-            <div className="font-mono font-black text-sm tracking-wider text-indigo-500" dir="ltr">
+            <div className="text-[10px] text-stone-500 font-semibold">הקוד האישי שלך לקבלת מטבעות:</div>
+            <div className="font-mono font-black text-sm tracking-wider text-orange-500" dir="ltr">
               {user.transferCode}
             </div>
           </div>
           <button
             type="button"
             onClick={handleCopyTransferCode}
-            className="tap-target px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5"
+            className="tap-target px-3.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs font-bold flex items-center gap-1.5"
           >
             {copiedCode ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
             {copiedCode ? 'הועתק' : 'העתק'}
@@ -378,7 +545,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 value={toCode}
                 onChange={(e) => setToCode(e.target.value.toUpperCase())}
                 placeholder="IKR-XXXXX"
-                className="px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold text-center uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="px-3.5 py-3 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-mono font-bold text-center uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
               <input
                 type="number"
@@ -387,13 +554,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 value={transferAmount}
                 onChange={(e) => setTransferAmount(e.target.value)}
                 placeholder="סכום"
-                className="px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="px-3.5 py-3 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
             <button
               type="submit"
               disabled={sendingCoins || !toCode.trim() || parsedAmount < 10}
-              className="w-full min-h-12 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50"
+              className="w-full min-h-12 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs disabled:opacity-50"
             >
               {sendingCoins ? (
                 <LoadingSpinner inline size="sm" label="שולח..." />
@@ -405,10 +572,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
         )}
 
         {transfers.length > 0 && (
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">העברות אחרונות</div>
+          <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5">
+            <div className="text-[11px] font-bold text-stone-500">העברות אחרונות</div>
             {transfers.slice(0, 4).map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/60">
+              <div key={tx.id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-stone-100/70 dark:bg-stone-800/60">
                 <span className="truncate">
                   {tx.fromUid === user.uid ? `אל ${tx.toName}` : `מאת ${tx.fromName}`}
                 </span>
@@ -423,14 +590,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
 
       {/* App Preferences */}
       <div className="glass-card rounded-3xl p-5 space-y-4">
-        <h3 className="font-bold text-sm text-slate-500 dark:text-slate-400">העדפות תצוגה, נגישות ושמע</h3>
+        <h3 className="font-bold text-sm text-stone-500 dark:text-stone-400">העדפות תצוגה, נגישות ושמע</h3>
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {user.theme === 'dark' ? <Moon className="w-5 h-5 text-indigo-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
+            {user.theme === 'dark' ? <Moon className="w-5 h-5 text-orange-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
             <div>
               <div className="text-sm font-bold">ערכת נושא</div>
-              <div className="text-xs text-slate-500">{user.theme === 'dark' ? 'מצב כהה' : 'מצב בהיר'}</div>
+              <div className="text-xs text-stone-500">{user.theme === 'dark' ? 'מצב כהה' : 'מצב בהיר'}</div>
             </div>
           </div>
           <button
@@ -439,18 +606,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
               sfx.click(user.soundEnabled);
               updateUserProfile({ theme: user.theme === 'dark' ? 'light' : 'dark' });
             }}
-            className="min-h-12 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold hover:bg-indigo-500 hover:text-white transition-colors"
+            className="min-h-12 px-4 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-bold hover:bg-orange-500 hover:text-white transition-colors"
           >
             החלף ל{user.theme === 'dark' ? 'בהיר' : 'כהה'}
           </button>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between pt-3 border-t border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-3">
-            {user.soundEnabled ? <Volume2 className="w-5 h-5 text-emerald-500" /> : <VolumeX className="w-5 h-5 text-slate-400" />}
+            {user.soundEnabled ? <Volume2 className="w-5 h-5 text-emerald-500" /> : <VolumeX className="w-5 h-5 text-stone-400" />}
             <div>
               <div className="text-sm font-bold">אפקטים קוליים</div>
-              <div className="text-xs text-slate-500">צלילי משוב במשחק</div>
+              <div className="text-xs text-stone-500">צלילי משוב במשחק</div>
             </div>
           </div>
           <button
@@ -461,7 +628,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
               updateUserProfile({ soundEnabled: next });
             }}
             className={`w-14 h-8 rounded-full transition-colors p-1 flex items-center ${
-              user.soundEnabled ? 'bg-emerald-500 justify-start' : 'bg-slate-300 dark:bg-slate-700 justify-end'
+              user.soundEnabled ? 'bg-emerald-500 justify-start' : 'bg-stone-300 dark:bg-stone-700 justify-end'
             }`}
             aria-label="הפעל או כבה צלילים"
           >
@@ -469,12 +636,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
           </button>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between pt-3 border-t border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-3">
             <Sparkles className="w-5 h-5 text-cyan-500" />
             <div>
               <div className="text-sm font-bold">הפחתת תנועה</div>
-              <div className="text-xs text-slate-500">מבטל אנימציות חזקות לנגישות</div>
+              <div className="text-xs text-stone-500">מבטל אנימציות חזקות לנגישות</div>
             </div>
           </div>
           <button
@@ -484,7 +651,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
               updateUserProfile({ reduceMotion: !user.reduceMotion });
             }}
             className={`w-14 h-8 rounded-full transition-colors p-1 flex items-center ${
-              user.reduceMotion ? 'bg-indigo-500 justify-start' : 'bg-slate-300 dark:bg-slate-700 justify-end'
+              user.reduceMotion ? 'bg-orange-500 justify-start' : 'bg-stone-300 dark:bg-stone-700 justify-end'
             }`}
             aria-label="הפחתת תנועה"
           >
@@ -496,11 +663,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
       {/* Avatar Picker & Upload */}
       <div className="glass-card rounded-3xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-sm text-slate-500 dark:text-slate-400">תמונת פרופיל ואווטאר</h3>
+          <h3 className="font-bold text-sm text-stone-500 dark:text-stone-400">תמונת פרופיל ואווטאר</h3>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="text-xs font-bold text-indigo-500 flex items-center gap-1.5 hover:underline min-h-10"
+            className="text-xs font-bold text-orange-500 flex items-center gap-1.5 hover:underline min-h-10"
           >
             <Upload className="w-3.5 h-3.5" />
             העלאת תמונה מהמכשיר
@@ -521,8 +688,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 }}
                 className={`min-h-16 p-2 rounded-2xl flex flex-col items-center justify-center gap-1 border transition-all ${
                   active
-                    ? 'border-indigo-500 bg-indigo-500/15 scale-[1.03]'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400/50'
+                    ? 'border-orange-500 bg-orange-500/15 scale-[1.03]'
+                    : 'border-stone-200 dark:border-stone-800 hover:border-orange-400/50'
                 }`}
               >
                 <span className="text-2xl">{preset.emoji}</span>
@@ -535,12 +702,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
 
       {/* Account Settings + Email-Code Password Change */}
       <div ref={passwordSectionRef} className="glass-card rounded-3xl p-5 space-y-5">
-        <h3 className="font-bold text-sm text-slate-500 dark:text-slate-400">פרטי חשבון ואבטחה</h3>
+        <h3 className="font-bold text-sm text-stone-500 dark:text-stone-400">פרטי חשבון ואבטחה</h3>
 
         {/* Display Name */}
         <form onSubmit={handleSaveName} className="space-y-2">
           <label className="text-xs font-semibold flex items-center gap-1.5">
-            <User className="w-3.5 h-3.5 text-indigo-500" />
+            <User className="w-3.5 h-3.5 text-orange-500" />
             שם תצוגה
           </label>
           <div className="flex gap-2">
@@ -548,9 +715,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="flex-1 min-h-12 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 min-h-12 px-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
-            <button type="submit" disabled={saving} className="min-h-12 px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="min-h-12 px-4 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-500 disabled:opacity-50">
               {saving ? <LoadingSpinner inline size="sm" /> : 'שמור'}
             </button>
           </div>
@@ -562,10 +729,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
             e.preventDefault();
             setConfirmAction('email');
           }}
-          className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800"
+          className="space-y-2 pt-3 border-t border-stone-200 dark:border-stone-800"
         >
           <label className="text-xs font-semibold flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5 text-indigo-500" />
+            <Mail className="w-3.5 h-3.5 text-orange-500" />
             כתובת אימייל
           </label>
           <div className="flex gap-2">
@@ -574,19 +741,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
               dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 min-h-12 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 min-h-12 px-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
-            <button type="submit" disabled={saving} className="min-h-12 px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="min-h-12 px-4 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-500 disabled:opacity-50">
               עדכן
             </button>
           </div>
         </form>
 
         {/* 2-Step Password Change with Email Verification Code */}
-        <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="space-y-3 pt-3 border-t border-stone-200 dark:border-stone-800">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-indigo-500" />
+              <Shield className="w-4 h-4 text-orange-500" />
               שינוי סיסמה (מאובטח בקוד למייל)
             </label>
           </div>
@@ -595,7 +762,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
             type="button"
             disabled={sendingCode}
             onClick={handleSendPasswordCode}
-            className="w-full min-h-12 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full min-h-12 rounded-2xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-600 dark:text-orange-400 border border-orange-500/30 font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {sendingCode ? (
               <LoadingSpinner inline size="sm" label="שולח קוד אימות למייל..." />
@@ -633,7 +800,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 value={emailCode}
                 onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="קוד 6 ספרות מהמייל"
-                className="w-full min-h-12 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center font-mono text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full min-h-12 px-4 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-center font-mono text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <input
                 type="password"
@@ -643,7 +810,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="סיסמה חדשה (לפחות 6 תווים)"
-                className="w-full min-h-12 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full min-h-12 px-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <input
                 type="password"
@@ -653,12 +820,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="אימות סיסמה חדשה (הזינו שוב)"
-                className="w-full min-h-12 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full min-h-12 px-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <button
                 type="submit"
                 disabled={saving || emailCode.length !== 6 || newPassword.length < 6 || newPassword !== confirmNewPassword}
-                className="w-full min-h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs disabled:opacity-50"
+                className="w-full min-h-12 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs disabled:opacity-50"
               >
                 אמת קוד ושנה סיסמה
               </button>
@@ -676,6 +843,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ initialPasswordCod
         <LogOut className="w-4 h-4" />
         התנתקות מהחשבון
       </button>
+
+      {/* App Version & Copyright Footer (English) */}
+      <footer
+        dir="ltr"
+        className="pt-2 pb-4 text-center space-y-1 text-[11px] text-stone-500 dark:text-stone-400"
+      >
+        <div className="font-mono font-bold tracking-wider uppercase text-stone-600 dark:text-stone-300">
+          Ikaron v2.4.0
+        </div>
+        <div>© 2026 Yehuda Stern. All rights reserved.</div>
+      </footer>
 
       {/* Reusable Critical Action Confirm Dialog */}
       <ConfirmDialog

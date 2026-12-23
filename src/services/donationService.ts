@@ -43,7 +43,7 @@ export const GENEROSITY_RANKS: GenerosityRank[] = [
     label: 'שומר הקהילה',
     minPoints: 150,
     nextPoints: 400,
-    badgeClass: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+    badgeClass: 'bg-teal-500/15 text-teal-600 dark:text-teal-300 border-teal-500/30',
   },
   {
     label: 'אגדת הנדיבות',

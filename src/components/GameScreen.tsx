@@ -393,7 +393,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     await settleBetLossIfNeeded();
     setStreakFrozen(freezeStreak);
     setPhase('lost');
-    await recordGameLoss({ hintsUsedInGame: hintsRevealed, freezeStreak });
+    await recordGameLoss({
+      hintsUsedInGame: hintsRevealed,
+      freezeStreak,
+      levelId: mode === 'normal' ? level.id : undefined,
+      turnsUsed: totalTurnsUsed,
+    });
   };
 
   const handleSubmitGuess = async (e: React.FormEvent) => {
@@ -482,7 +487,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           await settleBetLossIfNeeded();
           setShowGuessModal(false);
           setPhase('lost');
-          await recordGameLoss({ hintsUsedInGame: hintsRevealed, freezeStreak: false });
+          await recordGameLoss({
+            hintsUsedInGame: hintsRevealed,
+            freezeStreak: false,
+            levelId: mode === 'normal' ? level.id : undefined,
+            turnsUsed: totalTurnsUsed,
+          });
           return;
         }
 
@@ -511,7 +521,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="tap-target rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 flex items-center justify-center transition-colors"
+            className="tap-target rounded-2xl bg-stone-200/70 dark:bg-stone-800 hover:bg-stone-300/70 dark:hover:bg-stone-700 flex items-center justify-center transition-colors"
             aria-label="חזרה"
           >
             <ArrowRight className="w-5 h-5" />
@@ -519,7 +529,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
           <div className="text-center flex-1 min-w-0">
             <div className="flex items-center justify-center gap-1.5">
-              <span className="text-base font-black text-indigo-500">שלב {level.id}</span>
+              <span className="text-base font-black text-orange-500">שלב {level.id}</span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${cfg.badge}`}>
                 {cfg.label}
               </span>
@@ -536,7 +546,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmAction('restart')}
-                className="tap-target rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 flex items-center justify-center transition-colors"
+                className="tap-target rounded-2xl bg-stone-200/70 dark:bg-stone-800 hover:bg-stone-300/70 dark:hover:bg-stone-700 flex items-center justify-center transition-colors"
                 aria-label="התחל שלב מחדש"
                 title="התחל מחדש"
               >
@@ -554,7 +564,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     setConfirmAction('skip');
                   }
                 }}
-                className="tap-target px-2.5 rounded-2xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-600 dark:text-fuchsia-300 border border-fuchsia-500/30 flex items-center justify-center gap-1 text-[11px] font-black transition-colors"
+                className="tap-target px-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 flex items-center justify-center gap-1 text-[11px] font-black transition-colors"
                 aria-label="דלג לשלב הבא"
                 title={isReplay ? 'לשלב הבא (חינם)' : `דלג לשלב הבא (${ECONOMY_COSTS.SKIP_LEVEL_GEMS} גבישים)`}
               >
@@ -585,21 +595,21 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 sfx.click(soundOn);
                 onGoToCommunity?.();
               }}
-              className="text-fuchsia-500 flex items-center gap-1 px-2 py-0.5 rounded-xl bg-fuchsia-500/10 hover:bg-fuchsia-500/20 transition-colors"
+              className="text-rose-500 flex items-center gap-1 px-2 py-0.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 transition-colors"
               title="בנק הקהילה · הוספת גבישים"
             >
               <Gem className="w-3.5 h-3.5" /> {user.gems}
             </button>
           </div>
           {phase !== 'briefing' && (
-            <span className={turnsLeft <= 2 ? 'text-rose-500 animate-pulse' : 'text-indigo-500'}>
+            <span className={turnsLeft <= 2 ? 'text-rose-500 animate-pulse' : 'text-orange-500'}>
               תורות שנותרו: {turnsLeft} / {maxTurnCap}
             </span>
           )}
         </div>
 
         {phase !== 'briefing' && (
-          <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
             <motion.div
               animate={{ width: `${progressPct}%` }}
               transition={{ duration: 0.35 }}
@@ -634,20 +644,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 ? `מוכנים לחידה של ${customPuzzle.creatorName}?`
                 : `מוכנים לפצח את שלב ${level.id}?`}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
               {isReplay
-                ? 'שלב שכבר הושלם · משחק חופשי לחיזוק וללא עלות או פרס'
-                : 'הכניסה לכל השלבים היא חינם! ניתן להוסיף הימור לפני שמתחילים.'}
+                ? 'שלב שכבר הושלם · משחק חופשי לתרגול (ללא פרס)'
+                : 'גלו את הכלל הנסתר! ניתן להוסיף הימור לפני שמתחילים.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">כניסה</div>
-              <div className="font-black text-emerald-500 text-sm mt-0.5">חינם</div>
-            </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">פרס ניצחון</div>
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
+              <div className="text-stone-500 text-[10px]">פרס ניצחון</div>
               <div className="font-black text-emerald-500 text-sm mt-0.5">
                 {isReplay || isOwnCustomPuzzle
                   ? 'ללא פרס'
@@ -658,9 +664,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   : `+${cfg.rewardCoins + selectedBet} 🪙${cfg.rewardGems > 0 ? ` +${cfg.rewardGems}💎` : ''}`}
               </div>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">תורות</div>
-              <div className="font-black text-indigo-500 text-sm mt-0.5">{cfg.maxTurns}</div>
+            <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
+              <div className="text-stone-500 text-[10px]">ניסיונות</div>
+              <div className="font-black text-orange-500 text-sm mt-0.5">{cfg.maxTurns}</div>
             </div>
           </div>
 
@@ -672,7 +678,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   <Flame className="w-4 h-4 text-amber-500" />
                   הימור לפני השלב (רשות)
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">
                   יתרה: {user.coins} 🪙
                 </span>
               </div>
@@ -692,10 +698,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                       }}
                       className={`min-h-10 rounded-xl text-xs font-black transition-all ${
                         active
-                          ? 'bg-amber-500 text-slate-950 shadow'
+                          ? 'bg-orange-500 text-white shadow'
                           : canAfford
-                          ? 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-amber-500/50'
-                          : 'bg-slate-200/60 dark:bg-slate-800/40 text-slate-400 opacity-50 cursor-not-allowed'
+                          ? 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:border-orange-500/50'
+                          : 'bg-stone-200/60 dark:bg-stone-800/40 text-stone-400 opacity-50 cursor-not-allowed'
                       }`}
                     >
                       {amt === 0 ? 'ללא' : `${amt} 🪙`}
@@ -704,9 +710,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 })}
               </div>
 
-              <div className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+              <div className="text-[11px] leading-relaxed text-stone-600 dark:text-stone-300">
                 {selectedBet === 0 ? (
-                  <span>משחק רגיל בחינם ללא סיכון מטבעות.</span>
+                  <span>משחק רגיל ללא סיכון מטבעות.</span>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
                     <span className="text-emerald-600 dark:text-emerald-400">
@@ -734,16 +740,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               {startingLevel
                 ? 'מתחיל שלב...'
                 : isReplay
-                ? 'התחל חזרה חינם'
+                ? 'התחל חזרה'
                 : selectedBet > 0
-                ? `התחל חינם עם הימור של ${selectedBet} 🪙`
-                : 'התחל שלב חינם'}
+                ? `התחל עם הימור של ${selectedBet} 🪙`
+                : 'התחל שלב'}
             </button>
 
             <button
               type="button"
               onClick={() => setConfirmAction('skip')}
-              className="w-full min-h-12 rounded-2xl bg-fuchsia-500/12 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-500/30 font-bold text-xs flex items-center justify-center gap-1.5"
+              className="w-full min-h-12 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-bold text-xs flex items-center justify-center gap-1.5"
             >
               <FastForward className="w-4 h-4" />
               דלג על השלב ({ECONOMY_COSTS.SKIP_LEVEL_GEMS} גבישים 💎)
@@ -874,7 +880,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           <XCircle className="w-10 h-10 text-amber-500 mx-auto" />
           <div>
             <h2 className="text-lg font-black">נגמרו התורות! מה תבחרו?</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
               {activeBet > 0
                 ? `זהירות: יש הימור פעיל של ${activeBet} 🪙 (הפסד יוריד ${activeBet * 2} 🪙)`
                 : 'עדיין יש לכם הזדמנות להציל את השלב'}
@@ -888,7 +894,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <button
               type="button"
               onClick={handleExtendTurns}
-              className="w-full min-h-12 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2"
+              className="w-full min-h-12 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs flex items-center justify-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />
               הארכת תורות: +{ECONOMY_COSTS.EXTEND_TURNS_AMOUNT} תורות ({nextExtendCost} 🪙)
@@ -948,10 +954,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               הפסד הימור כפול: -{betLostCoins} 🪙
             </div>
           )}
-          <div className="p-4 rounded-2xl bg-indigo-500/15 border border-indigo-500/30">
-            <div className="text-[11px] font-bold text-indigo-500 mb-1">הכלל הנסתר היה:</div>
+          <div className="p-4 rounded-2xl bg-orange-500/15 border border-orange-500/30">
+            <div className="text-[11px] font-bold text-orange-500 mb-1">הכלל הנסתר היה:</div>
             <div className="font-black text-base">{level.secretRule}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+            <div className="text-xs text-stone-500 dark:text-stone-400 mt-2">
               דוגמאות: {level.validExamples.join(' · ')}
             </div>
           </div>
@@ -962,7 +968,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <button
               type="button"
               onClick={handleRestartWithoutRefund}
-              className="flex-1 min-h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-12 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-4 h-4" />
               שחק שוב חינם
@@ -970,7 +976,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-12 px-4 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+              className="min-h-12 px-4 rounded-2xl bg-stone-200 dark:bg-stone-800 text-xs font-bold"
             >
               חזרה
             </button>
@@ -986,10 +992,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <button
               type="button"
               onClick={() => setScratchpadOpen((o) => !o)}
-              className="w-full min-h-10 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300"
+              className="w-full min-h-10 flex items-center justify-between text-xs font-bold text-stone-600 dark:text-stone-300"
             >
               <span className="flex items-center gap-1.5">
-                <NotebookPen className="w-4 h-4 text-indigo-500" />
+                <NotebookPen className="w-4 h-4 text-orange-500" />
                 טיוטת חשיבה {scratchpadText ? `(${scratchpadText.slice(0, 18)}...)` : ''}
               </span>
               {scratchpadOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1007,7 +1013,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     value={scratchpadText}
                     onChange={(e) => setScratchpadText(e.target.value)}
                     placeholder="רשמו כאן השערות קצרות תוך כדי משחק..."
-                    className="w-full mt-1 mb-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full mt-1 mb-1.5 px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </motion.div>
               )}
@@ -1016,7 +1022,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
           <div className="glass-card rounded-3xl p-4 space-y-3.5">
             {/* Dual Input Mode Toggle */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-stone-200/70 dark:bg-stone-800/80">
               <button
                 type="button"
                 onClick={() => {
@@ -1026,8 +1032,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 }}
                 className={`min-h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                   inputType === 'word'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                    : 'text-stone-600 dark:text-stone-400'
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
@@ -1042,8 +1048,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 }}
                 className={`min-h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                   inputType === 'question'
-                    ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-stone-900 text-sky-600 dark:text-sky-400 shadow-sm'
+                    : 'text-stone-600 dark:text-stone-400'
                 }`}
               >
                 <HelpCircle className="w-4 h-4" />
@@ -1065,12 +1071,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     ? 'הקלידו מילה בעברית (למשל: אבטיח)...'
                     : 'שאלו שאלת כן/לא (למשל: האם קשור לאורך?)'
                 }
-                className="flex-1 min-h-12 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800/90 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
               <button
                 type="submit"
                 disabled={loadingAI}
-                className="tap-target px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-md disabled:opacity-50 flex items-center justify-center"
+                className="tap-target px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold shadow-md disabled:opacity-50 flex items-center justify-center"
                 aria-label="שלח"
               >
                 {loadingAI ? <LoadingSpinner inline size="sm" /> : <Send className="w-4 h-4 rotate-180" />}
@@ -1110,7 +1116,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               <button
                 type="button"
                 onClick={handleEliminateTheory}
-                className="min-h-12 px-2 rounded-2xl bg-fuchsia-500/12 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-500/30 text-[11px] font-bold flex flex-col items-center justify-center"
+                className="min-h-12 px-2 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[11px] font-bold flex flex-col items-center justify-center"
               >
                 <span className="flex items-center gap-1">
                   <Ban className="w-3.5 h-3.5" /> שלול כיוון
@@ -1159,11 +1165,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               key={`e-${idx}`}
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl p-3.5 bg-fuchsia-500/10 border border-fuchsia-500/30 flex items-start gap-2.5 text-xs"
+              className="rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5 text-xs"
             >
-              <Ban className="w-4 h-4 text-fuchsia-500 shrink-0 mt-0.5" />
+              <Ban className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
               <div>
-                <span className="font-black text-fuchsia-600 dark:text-fuchsia-400 ml-1">נשלל:</span>
+                <span className="font-black text-rose-600 dark:text-rose-400 ml-1">נשלל:</span>
                 <span>{text}</span>
               </div>
             </motion.div>
@@ -1174,7 +1180,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       {/* Deduction Board */}
       {phase !== 'briefing' && (
         <div className="space-y-2">
-          <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
+          <h3 className="text-xs font-bold text-stone-500 dark:text-stone-400 px-1">
             לוח הסקת המסקנות ({entries.length})
           </h3>
           <DeductionBoard entries={entries} highlightedEntryId={highlightedEntryId} />
@@ -1204,7 +1210,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 </div>
                 <div>
                   <h3 className="font-black text-base">מצב חום (Heat Mode)</h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-stone-500">
                     קבלו ציון קרבה 0 עד 100% להשערה שלכם ({ECONOMY_COSTS.HEAT_MODE_COINS} 🪙 לבדיקה)
                   </p>
                 </div>
@@ -1216,16 +1222,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   value={heatInput}
                   onChange={(e) => setHeatInput(e.target.value)}
                   placeholder="הזינו השערה לבדיקת קרבה..."
-                  className="w-full min-h-12 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
 
                 {heatResult && (
-                  <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/90 space-y-2.5">
+                  <div className="p-4 rounded-2xl bg-stone-100 dark:bg-stone-800/90 space-y-2.5">
                     <div className="flex items-center justify-between text-sm font-black">
                       <span>{heatResult.temperatureLabel}</span>
                       <span className="text-orange-500">{heatResult.heatScore}%</span>
                     </div>
-                    <div className="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div className="w-full h-3.5 rounded-full bg-stone-200 dark:bg-stone-700 overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${heatResult.heatScore}%` }}
@@ -1233,7 +1239,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                         className="h-full rounded-full bg-gradient-to-l from-rose-500 via-orange-500 to-sky-400"
                       />
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold">
+                    <p className="text-xs text-stone-600 dark:text-stone-300 font-semibold">
                       {heatResult.shortNudge}
                     </p>
                   </div>
@@ -1254,7 +1260,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowHeatModal(false)}
-                    className="min-h-12 px-4 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                    className="min-h-12 px-4 rounded-2xl bg-stone-200 dark:bg-stone-800 text-xs font-bold"
                   >
                     סגור
                   </button>
@@ -1291,7 +1297,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   <h3 className="font-black text-base">
                     {isAllInShot ? 'ניחוש אחרון חינם (All-In)' : 'הגשת השערה לכלל הנסתר'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-stone-500">
                     {isAllInShot
                       ? activeBet > 0
                         ? `הזדמנות אחרונה! הצלחה תזכה בפרס ובבונוס ההימור, ופספוס יוריד ${activeBet * 2} 🪙.`
@@ -1307,7 +1313,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   value={guessText}
                   onChange={(e) => setGuessText(e.target.value)}
                   placeholder="למשל: מילים שמתחילות באות א / שמות של צבעים..."
-                  className="w-full p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                  className="w-full p-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
                 />
 
                 {guessFeedback && (
@@ -1327,7 +1333,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowGuessModal(false)}
-                    className="min-h-12 px-4 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                    className="min-h-12 px-4 rounded-2xl bg-stone-200 dark:bg-stone-800 text-xs font-bold"
                   >
                     ביטול
                   </button>

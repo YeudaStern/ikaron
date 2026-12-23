@@ -104,12 +104,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sfx.click(user.soundEnabled);
             onGoToProfile();
           }}
-          className="flex items-center gap-3 min-w-0 text-right rounded-2xl p-1 -m-1 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 active:scale-[0.98] transition-all"
+          className="flex items-center gap-3 min-w-0 text-right rounded-2xl p-1 -m-1 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 active:scale-[0.98] transition-all"
           title="צפייה בפרטי הפרופיל"
         >
           <Avatar avatar={user.avatar} name={user.displayName} size="md" />
           <div className="min-w-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">שלום חזרה,</p>
+            <p className="text-xs text-stone-500 dark:text-stone-400">שלום חזרה,</p>
             <h1 className="text-lg font-black leading-tight truncate">{user.displayName}</h1>
           </div>
         </button>
@@ -133,7 +133,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sfx.click(user.soundEnabled);
               onGoToCommunity();
             }}
-            className="glass-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1 text-xs font-black text-fuchsia-500 hover:border-fuchsia-500/50 active:scale-95 transition-all"
+            className="glass-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1 text-xs font-black text-rose-500 hover:border-rose-500/50 active:scale-95 transition-all"
             title="בנק הקהילה · הוספת ומשיכת גבישים"
           >
             <Gem className="w-4 h-4" />
@@ -146,10 +146,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </div>
 
-      {/* Main Play Hero Card (Tier-colored with dedicated icon, no spoiler title) */}
-      <div className={`relative overflow-hidden rounded-3xl p-6 bg-gradient-to-bl ${tierCfg.gradient} text-white shadow-xl`}>
-        <div className="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-white/15 blur-2xl" />
-        <div className="absolute -right-8 -bottom-10 w-36 h-36 rounded-full bg-black/15 blur-2xl" />
+      {/* Main Play Hero Card (Tier-colored with kinetic sheen and dedicated icon) */}
+      <motion.div
+        whileHover={{ y: -2 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+        className={`relative overflow-hidden kinetic-sheen rounded-3xl p-6 bg-gradient-to-bl ${tierCfg.gradient} text-white shadow-xl`}
+      >
+        <div className="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-white/15 blur-2xl animate-drift" />
+        <div className="absolute -right-8 -bottom-10 w-36 h-36 rounded-full bg-black/15 blur-2xl animate-drift-reverse" />
 
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between">
@@ -170,19 +174,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <div className="flex items-center gap-3 text-xs font-bold bg-black/20 rounded-2xl px-3.5 py-2.5">
             {isCompleted ? (
-              <span>מצב חזרה · כניסה חינם (ללא פרס)</span>
+              <span>מצב חזרה · ללא פרס</span>
             ) : (
-              <>
-                <span>כניסה חינם</span>
-                <span className="opacity-50">|</span>
-                <span>
-                  פרס: +{tierCfg.rewardCoins} 🪙
-                  {tierCfg.rewardGems > 0 ? ` + ${tierCfg.rewardGems} 💎` : ''}
-                </span>
-              </>
+              <span>
+                פרס: +{tierCfg.rewardCoins} 🪙
+                {tierCfg.rewardGems > 0 ? ` + ${tierCfg.rewardGems} 💎` : ''}
+              </span>
             )}
             <span className="opacity-50">|</span>
-            <span>{tierCfg.maxTurns} תורות</span>
+            <span>{tierCfg.maxTurns} ניסיונות</span>
           </div>
 
           <button
@@ -191,13 +191,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sfx.click(user.soundEnabled);
               onPlayLevel(currentLevel.id);
             }}
-            className="w-full min-h-12 py-3.5 rounded-2xl bg-white text-slate-900 font-black text-sm shadow-lg hover:bg-slate-50 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            className="w-full min-h-12 py-3.5 rounded-2xl bg-white text-stone-900 font-black text-sm shadow-lg hover:bg-stone-50 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
-            <Play className="w-4 h-4 fill-slate-900" />
+            <Play className="w-4 h-4 fill-stone-900" />
             התחל שלב {currentLevel.id}
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Daily Community Challenge Banner */}
       <button
@@ -217,7 +217,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               אתגר יומי קהילתי
               {dailyDone && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               {dailyDone
                 ? `הושלם היום! · ${dailyEntries.length} מפצחים היום`
                 : `חינם · פרס +${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_COINS} 🪙 + ${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_GEMS} 💎 · ${dailyEntries.length} פתרו היום`}
@@ -231,10 +231,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="glass-card rounded-3xl p-4 space-y-2.5">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black flex items-center gap-1.5">
-            <Gift className="w-4 h-4 text-indigo-500" />
+            <Gift className="w-4 h-4 text-orange-500" />
             משימות יומיות
           </h3>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-stone-500">
             {dailyQuests.filter((q) => q.claimed).length}/{dailyQuests.length} נאספו
           </span>
         </div>
@@ -242,11 +242,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {dailyQuests.map((q) => (
             <div
               key={q.id}
-              className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/50 flex items-center justify-between gap-2"
+              className="p-3 rounded-2xl bg-stone-100/70 dark:bg-stone-800/50 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
                 <div className="text-xs font-black truncate">{q.title}</div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[10px] text-stone-500">
                   {q.subtitle} · פרס: {q.rewardCoins > 0 ? `+${q.rewardCoins} 🪙` : ''}{' '}
                   {q.rewardGems > 0 ? `+${q.rewardGems} 💎` : ''}
                 </div>
@@ -266,7 +266,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   אסוף פרס
                 </button>
               ) : (
-                <span className="text-[10px] font-bold text-slate-400 shrink-0">בתהליך</span>
+                <span className="text-[10px] font-bold text-stone-400 shrink-0">בתהליך</span>
               )}
             </div>
           ))}
@@ -280,21 +280,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           sfx.click(user.soundEnabled);
           onGoToLevels();
         }}
-        className="w-full glass-card rounded-3xl p-5 text-right hover:border-indigo-500/50 transition-all active:scale-[0.98] space-y-3"
+        className="w-full glass-card rounded-3xl p-5 text-right hover:border-orange-500/50 transition-all active:scale-[0.98] space-y-3"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Map className="w-5 h-5 text-indigo-500" />
+            <Map className="w-5 h-5 text-orange-500" />
             <h3 className="text-sm font-bold">האופק הפתוח שלך</h3>
           </div>
-          <span className="text-xs font-black text-indigo-500">
+          <span className="text-xs font-black text-orange-500">
             שלבים 1 עד {unlockedWindow} פתוחים
           </span>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-stone-500 dark:text-stone-400">
           נפתרו {completedCount} שלבים · עוד {nextUnlockIn} שלבים לחשיפת 50 השלבים הבאים...
         </p>
-        <div className="text-xs font-bold text-indigo-500 flex items-center gap-1">
+        <div className="text-xs font-bold text-orange-500 flex items-center gap-1">
           למפת השלבים הפתוחים
           <ChevronLeft className="w-4 h-4" />
         </div>
@@ -315,7 +315,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sfx.click(user.soundEnabled);
               onPlayLevel(currentLevel.id);
             }}
-            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[11px] shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-black text-[11px] shrink-0"
           >
             שמור רצף
           </button>
@@ -340,12 +340,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
           <div>
             <div className="font-black text-base">אתגר מהירות · 90 שניות</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              פצחו כמה שיותר כללים ברצף (+25 🪙 לכל כלל, כניסה חינם!)
+            <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              פצחו כמה שיותר כללים ברצף (+25 🪙 לכל כלל!)
             </div>
           </div>
         </div>
-        <ChevronLeft className="w-5 h-5 text-slate-400 shrink-0" />
+        <ChevronLeft className="w-5 h-5 text-stone-400 shrink-0" />
       </button>
 
       {/* Online PvP Quick Banner */}
@@ -363,12 +363,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
           <div>
             <div className="font-black text-base">זירת אונליין · קופת מטבעות</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
               הצטרפו לחדרים פתוחים מיד או הזמינו חברים בווטסאפ
             </div>
           </div>
         </div>
-        <ChevronLeft className="w-5 h-5 text-slate-400 shrink-0" />
+        <ChevronLeft className="w-5 h-5 text-stone-400 shrink-0" />
       </button>
 
       {/* Quick 15-Second Guide Reopen Button */}
@@ -378,9 +378,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           sfx.click(user.soundEnabled);
           onOpenGuide();
         }}
-        className="w-full min-h-11 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5"
+        className="w-full min-h-11 rounded-2xl bg-stone-200/70 dark:bg-stone-800/70 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-bold flex items-center justify-center gap-1.5"
       >
-        <HelpCircle className="w-4 h-4 text-indigo-500" />
+        <HelpCircle className="w-4 h-4 text-orange-500" />
         איך משחקים? (מדריך מהיר של 15 שניות)
       </button>
     </motion.div>

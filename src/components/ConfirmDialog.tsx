@@ -33,11 +33,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     },
     warning: {
       iconBg: 'bg-amber-500/15 text-amber-500',
-      btn: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
+      btn: 'bg-amber-500 hover:bg-amber-400 text-stone-950',
     },
     primary: {
-      iconBg: 'bg-indigo-500/15 text-indigo-500',
-      btn: 'bg-indigo-600 hover:bg-indigo-500 text-white',
+      iconBg: 'bg-orange-500/15 text-orange-500',
+      btn: 'bg-orange-600 hover:bg-orange-500 text-white',
     },
   }[tone];
 
@@ -65,7 +65,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
             <div className="space-y-1.5">
               <h3 className="text-lg font-black">{title}</h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{message}</p>
+              <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">{message}</p>
             </div>
 
             <div className="flex gap-2 pt-1">
@@ -81,7 +81,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 type="button"
                 disabled={loading}
                 onClick={onCancel}
-                className="min-h-12 px-5 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold disabled:opacity-50"
+                className="min-h-12 px-5 rounded-2xl bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-xs font-bold disabled:opacity-50"
               >
                 {cancelLabel}
               </button>
