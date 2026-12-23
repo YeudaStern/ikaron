@@ -387,10 +387,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           setPhase('won');
           sfx.win(soundOn);
         } else if (mode === 'custom' && customPuzzle) {
-          const reward =
-            customPuzzle.creatorUid === user.uid ? 0 : ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS;
-          await recordCustomPuzzleSolve(customPuzzle.id);
-          if (reward > 0) {
+          const isOwnPuzzle = customPuzzle.creatorUid === user.uid;
+          const reward = isOwnPuzzle ? 0 : ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS;
+          if (!isOwnPuzzle) {
+            await recordCustomPuzzleSolve(customPuzzle.id);
             await adjustBalances(reward, 0);
           }
           setEarnedStars(stars);

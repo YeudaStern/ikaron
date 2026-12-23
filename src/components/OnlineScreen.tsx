@@ -25,11 +25,13 @@ import {
   computePotBreakdown,
   createPvPRoom,
   joinPvPRoom,
+  rejectPendingOutcome,
   subscribeToOpenRooms,
   subscribeToPvPRoom,
   updatePvPRoom,
 } from '../services/multiplayerService';
 import { evaluatePlayerInput, judgeFinalRuleGuess } from '../services/aiService';
+import { getLevelById } from '../data/levels';
 import type { DeductionEntry, InputType, MultiplayerRoom } from '../types/game';
 import { Avatar } from './Avatar';
 import { DeductionBoard } from './DeductionBoard';
@@ -100,7 +102,8 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
     if (!me || me.solved || me.timedOut) return;
 
     const timer = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - me.lastActiveAt) / 1000);
+      const activeSince = Math.max(me.lastActiveAt, room.startedAt ?? 0);
+      const elapsed = Math.floor((Date.now() - activeSince) / 1000);
       const left = Math.max(0, TURN_TIMEOUT_SEC - elapsed);
       setSecondsLeft(left);
 
@@ -154,13 +157,28 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
               payoutCoins: breakdown.secondPlace,
               payoutGems: 0,
             });
+          } else {
+            rankings[0].payoutCoins = breakdown.netPot;
           }
         }
-        await updatePvPRoom(room.code, {
-          players: solvedPlayers,
-          status: 'finished',
-          rankings,
-        });
+        const hasOtherActiveHuman = solvedPlayers.some(
+          (p) => p.uid !== user.uid && !p.uid.startsWith('bot_') && !p.timedOut
+        );
+        if (hasOtherActiveHuman) {
+          await updatePvPRoom(room.code, {
+            players: solvedPlayers,
+            status: 'pending_outcome',
+            rankings,
+            outcomeClaimedByUid: user.uid,
+            outcomeClaimedAt: now,
+          });
+        } else {
+          await updatePvPRoom(room.code, {
+            players: solvedPlayers,
+            status: 'finished',
+            rankings,
+          });
+        }
       } else {
         await updatePvPRoom(room.code, { players: updatedPlayers });
       }
@@ -244,13 +262,53 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
     });
   };
 
+  const getRoomSecretRule = (r: MultiplayerRoom): string =>
+    r.secretRule || getLevelById(r.levelId).secretRule;
+
+  const handleConfirmPendingOutcome = async () => {
+    if (!room || room.status !== 'pending_outcome' || !user) return;
+    if (room.outcomeClaimedByUid === user.uid) return;
+    sfx.win(soundOn);
+    await updatePvPRoom(room.code, {
+      status: 'finished',
+    });
+  };
+
+  const handleRejectPendingOutcome = async () => {
+    if (!room || room.status !== 'pending_outcome' || !user) return;
+    if (room.outcomeClaimedByUid === user.uid) return;
+    sfx.click(soundOn);
+    const now = Date.now();
+    const revertedPlayers = room.players.map((p) => {
+      if (p.solved) {
+        const { solvedAt: _ignored, ...rest } = p;
+        return { ...rest, solved: false, lastActiveAt: now };
+      }
+      return { ...p, lastActiveAt: now };
+    });
+    await rejectPendingOutcome(room.code, revertedPlayers);
+  };
+
+  const handleFinalizeTimedOutOutcome = async () => {
+    if (!room || room.status !== 'pending_outcome' || !user) return;
+    if (!room.outcomeClaimedAt || Date.now() - room.outcomeClaimedAt <= 60000) return;
+    sfx.win(soundOn);
+    await updatePvPRoom(room.code, {
+      status: 'finished',
+    });
+  };
+
   const handleAddDemoBot = async () => {
     if (!room || room.players.length >= room.maxPlayers) return;
     sfx.click(soundOn);
     const now = Date.now();
     const botIndex = room.players.length;
+    const autoStart = room.players.length + 1 >= room.maxPlayers;
+    const existingPlayers = autoStart
+      ? room.players.map((p) => ({ ...p, lastActiveAt: now }))
+      : room.players;
     const nextPlayers = [
-      ...room.players,
+      ...existingPlayers,
       {
         uid: `bot_${botIndex}`,
         displayName: `בוט עיקרון ${botIndex}`,
@@ -260,12 +318,11 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
         lastActiveAt: now,
       },
     ];
-    const autoStart = nextPlayers.length >= room.maxPlayers;
     await updatePvPRoom(room.code, {
       players: nextPlayers,
       potCoins: room.potCoins + room.buyInCoins,
       status: autoStart ? 'playing' : 'waiting',
-      startedAt: autoStart ? now : undefined,
+      ...(autoStart ? { startedAt: now } : {}),
     });
   };
 
@@ -281,7 +338,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
     setSubmittingMove(true);
     try {
       const res = await evaluatePlayerInput({
-        secretRule: room.secretRule,
+        secretRule: getRoomSecretRule(room),
         validExamples: room.validExamples,
         invalidExamples: room.invalidExamples,
         inputType,
@@ -326,7 +383,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
     setGuessMsg(null);
     try {
       const res = await judgeFinalRuleGuess({
-        secretRule: room.secretRule,
+        secretRule: getRoomSecretRule(room),
         userGuess: guessText.trim(),
       });
       const now = Date.now();
@@ -366,13 +423,28 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
               payoutCoins: breakdown.secondPlace,
               payoutGems: 0,
             });
+          } else {
+            rankings[0].payoutCoins = breakdown.netPot;
           }
         }
-        await updatePvPRoom(room.code, {
-          players: updatedPlayers,
-          status: 'finished',
-          rankings,
-        });
+        const hasOtherActiveHuman = updatedPlayers.some(
+          (p) => p.uid !== user.uid && !p.uid.startsWith('bot_') && !p.timedOut
+        );
+        if (hasOtherActiveHuman) {
+          await updatePvPRoom(room.code, {
+            players: updatedPlayers,
+            status: 'pending_outcome',
+            rankings,
+            outcomeClaimedByUid: user.uid,
+            outcomeClaimedAt: now,
+          });
+        } else {
+          await updatePvPRoom(room.code, {
+            players: updatedPlayers,
+            status: 'finished',
+            rankings,
+          });
+        }
       } else {
         sfx.miss(soundOn);
         setGuessMsg(res.feedback);
@@ -784,6 +856,54 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
         </div>
       )}
 
+      {/* PENDING OUTCOME — TWO-PARTY CONFIRMATION */}
+      {room.status === 'pending_outcome' && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="rounded-3xl p-5 bg-amber-500/10 border border-amber-500/30 text-center space-y-3 shadow-lg"
+        >
+          <Trophy className="w-8 h-8 text-amber-500 mx-auto" />
+          <h3 className="text-lg font-black">
+            {room.outcomeClaimedByUid === user.uid
+              ? 'פיצחת את הכלל! ממתין לאישור היריב...'
+              : `${room.rankings[0]?.displayName || 'יריב'} פיצח את הכלל!`}
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {room.outcomeClaimedByUid === user.uid
+              ? 'ברגע שאחד היריבים יאשר את התוצאה, הקופה תחולק אוטומטית.'
+              : 'אשר את תוצאת המשחק כדי לסיים את הסיבוב ולחלק את הקופה.'}
+          </p>
+          {room.outcomeClaimedByUid !== user.uid && !isSpectator && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleConfirmPendingOutcome}
+                className="flex-1 min-h-12 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 text-white font-black text-sm shadow-lg"
+              >
+                אשר תוצאה וסיים משחק
+              </button>
+              <button
+                type="button"
+                onClick={handleRejectPendingOutcome}
+                className="min-h-12 px-4 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs"
+              >
+                דחה וחזור למשחק
+              </button>
+            </div>
+          )}
+          {room.outcomeClaimedByUid === user.uid && !isSpectator && (
+            <button
+              type="button"
+              onClick={handleFinalizeTimedOutOutcome}
+              className="w-full min-h-11 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold text-xs"
+            >
+              סיים משחק (לאחר 60 שניות ללא תגובה מהיריב)
+            </button>
+          )}
+        </motion.div>
+      )}
+
       {/* FINISHED RESULTS & POT PAYOUT */}
       {room.status === 'finished' && (
         <motion.div
@@ -795,7 +915,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
           <h2 className="text-2xl font-black">המרוץ הסתיים!</h2>
           <div className="p-3.5 rounded-2xl bg-white/15 backdrop-blur">
             <div className="text-[11px] text-white/75">הכלל הנסתר היה:</div>
-            <div className="font-black text-base mt-0.5">{room.secretRule}</div>
+            <div className="font-black text-base mt-0.5">{getRoomSecretRule(room)}</div>
           </div>
 
           <div className="space-y-2 text-right">

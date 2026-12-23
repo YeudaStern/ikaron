@@ -28,6 +28,16 @@ rules_version = '2';
 //   - dailyClaimDay: int (optional, >= 0, UTC day index in [prev, currentUtcDay()]; omitted on create)
 //   - lastDonationId: string (optional, 1..128 chars, binds atomic donation create to 1 donation; omitted on create)
 //   - lastClaimDonationId: string (optional, 1..128 chars, binds atomic donation claim to 1 donation; omitted on create)
+//   - dailyQuestsDate: string (optional, YYYY-MM-DD, monotonic; omitted on create)
+//   - dailySolvedCount: int (optional, 0..500; omitted on create)
+//   - dailySharedCount: int (optional, 0..100; omitted on create)
+//   - dailyCreatedPuzzles: int (optional, 0..50; omitted on create)
+//   - dailyDonatedCount: int (optional, 0..50; omitted on create)
+//   - dailyQuestsClaimed: list<string> (optional, size <= 5, each 1..32 chars; omitted on create)
+//   - dailyChallengeCompletedDate: string (optional, YYYY-MM-DD, monotonic; omitted on create)
+//   - totalPuzzlesCreated: int (optional, 0..10000, monotonic; omitted on create)
+//   - totalSharesRewarded: int (optional, 0..10000, monotonic; omitted on create)
+//   - claimedReferralCodes: list<string> (optional, size <= 20, each 1..32 chars, monotonic size; omitted on create)
 //   - currentLevel: number (required, 1..500; initial 1 on create)
 //   - completedLevels: map (required, size <= 500; empty on create)
 //   - totalWins: number (required, 0..1000000; initial 0 on create)
@@ -40,6 +50,42 @@ rules_version = '2';
 //   - reduceMotion: bool (required)
 //   - createdAt: number (required, immutable, > 0)
 //   - updatedAt: number (required, > 0)
+//
+// Collection: leaderboard
+// Document ID: {userId} (Firebase Auth UID)
+// Fields (PII-free community leaderboard):
+//   - uid: string (required, immutable, == userId, 1..128 chars)
+//   - displayName: string (required, 1..100 chars)
+//   - avatar: string (required, 1..65536 chars)
+//   - generosityPoints: int (required, 0..100000000)
+//   - totalWins: int (required, 0..1000000)
+//   - bestStreak: int (required, 0..1000000)
+//   - currentLevel: int (required, 1..500)
+//   - updatedAt: int (required, recent millis within +/- 120s)
+//
+// Collection: dailyChallenges/{dateKey}/entries
+// Document ID: {userId} (Firebase Auth UID; dateKey is YYYY-MM-DD)
+// Fields (PII-free immutable daily challenge submission):
+//   - uid: string (required, immutable, == userId, 1..128 chars)
+//   - displayName: string (required, 1..100 chars)
+//   - avatar: string (required, 1..65536 chars)
+//   - turnsUsed: int (required, 1..50)
+//   - solvedAt: int (required, recent millis within +/- 120s)
+//
+// Collection: customPuzzles
+// Document ID: {puzzleId} (client-generated puzzle ID, 1..128 chars)
+// Fields (PII-free user-created community puzzle):
+//   - id: string (required, immutable, == puzzleId, 1..128 chars)
+//   - creatorUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - creatorName: string (required, immutable, 1..100 chars)
+//   - creatorAvatar: string (required, immutable, 1..65536 chars)
+//   - secretRule: string (required, immutable, 4..160 chars)
+//   - validExamples: list<string> (required, immutable, size == 3, each 1..200 chars)
+//   - invalidExamples: list<string> (required, immutable, size == 3, each 1..200 chars)
+//   - hints: list<string> (required, immutable, size == 3, each 1..300 chars)
+//   - solvesCount: int (required, 0..1000000; 0 on create, +1 per update)
+//   - createdAt: int (required, immutable, > 0, recent on create)
+//   - updatedAt: int (required, > 0, recent on create/update)
 //
 // Collection: transferCodes
 // Document ID: {code} (uppercase transfer code, 5..32 chars, ^[A-Z0-9-]+$)
@@ -57,8 +103,8 @@ rules_version = '2';
 //   - toUid: string (required, != fromUid, 1..128 chars)
 //   - toName: string (required, 1..100 chars)
 //   - toCode: string (required, 5..32 chars, ^[A-Z0-9-]+$)
-//   - amount: number (required, 10..500)
-//   - fee: number (required, 5..100)
+//   - amount: int (required, 10..500)
+//   - fee: int (required, 5..100)
 //   - timestamp: number (required, > 0)
 //
 // Collection: donations
@@ -82,19 +128,21 @@ rules_version = '2';
 // Document ID: {roomCode} (5-char uppercase room code, 4..16 chars)
 // Fields:
 //   - code: string (required, immutable, == roomCode, 4..16 chars, ^[A-Z0-9]+$)
-//   - status: string (required, 'waiting' | 'playing' | 'finished')
-//   - levelId: number (required, immutable, 1..500)
-//   - secretRule: string (required, immutable, 1..500 chars)
+//   - status: string (required, 'waiting' | 'playing' | 'pending_outcome' | 'finished')
+//   - levelId: int (required, immutable, 1..500)
+//   - secretRule: string (optional legacy field, immutable, 1..500 chars; disallowed on create)
 //   - validExamples: list<string> (required, immutable, 1..5 items, each 1..200 chars)
 //   - invalidExamples: list<string> (required, immutable, 1..5 items, each 1..200 chars)
-//   - buyInCoins: number (required, immutable, 0..10000)
-//   - potCoins: number (required, 0..100000; == buyInCoins on create)
-//   - maxPlayers: number (required, immutable, 2..6)
-//   - maxTurns: number (required, immutable, 1..30)
+//   - buyInCoins: int (required, immutable, 0..10000)
+//   - potCoins: int (required, 0..100000; == buyInCoins on create)
+//   - maxPlayers: int (required, immutable, 2..6)
+//   - maxTurns: int (required, immutable, 1..30)
 //   - hostUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
 //   - players: list<RoomPlayer> (required, 1..6 items, <= maxPlayers)
 //   - spectators: list<{uid, displayName}> (required, 0..20 unique items)
 //   - rankings: list<Ranking> (required, 0..6 items; empty on create)
+//   - outcomeClaimedByUid: string (optional, 1..128 chars; set on pending_outcome)
+//   - outcomeClaimedAt: number (optional, > 0; set on pending_outcome)
 //   - startedAt: number (optional, > 0; omitted on create)
 //   - createdAt: number (required, immutable, > 0)
 //   - updatedAt: number (required, within +/- 120s of server time on create/update)
@@ -107,15 +155,39 @@ rules_version = '2';
 //   - get, list: owner only (isOwner(userId)) — prevents cross-user email PII leaks.
 //   - create:    owner only (uid == userId, safe initial balances & stats).
 //   - update:    (1) owner (immutable: uid, transferCode, createdAt; bounded single-write
-//                    coins <= +2000, gems <= +10, level <= +1, monotonic dailyTransferDate,
-//                    non-decreasing same-day dailyTransferredAmount, monotonic generosityPoints,
-//                    totalCoinsDonated, totalGemsDonated, dailyClaimDate, dailyClaimDay in
-//                    [prev, currentUtcDay()], non-decreasing same-day dailyClaimedCoins/Gems), OR
+//                    coins <= +2700, gems <= +10, level <= +1, monotonic dailyTransferDate,
+//                    UTC dailyTransferDay cap, non-decreasing same-day dailyTransferredAmount;
+//                    generosityPoints, totalCoinsDonated, totalGemsDonated immutable unless
+//                    atomically backed by a newly created donations/{lastDonationId} doc with
+//                    matching donorUid and exact reward deltas; monotonic dailyClaimDate,
+//                    dailyClaimDay in [prev, currentUtcDay()], non-decreasing same-day
+//                    dailyClaimedCoins/Gems, monotonic dailyQuestsDate,
+//                    dailyChallengeCompletedDate, totalPuzzlesCreated, totalSharesRewarded,
+//                    claimedReferralCodes.size()), OR
 //                (2) signed-in sender in an atomic coin transfer transaction
 //                    (mutable: coins [+10..+500], updatedAt only; verified via get/getAfter
 //                    debit on sender's own users/{auth.uid} doc, bound to 1 recipient via
 //                    lastTransferTargetUid/lastTransferAmount/updatedAt and exact daily cap).
 //   - delete:    denied (prevents resetting dailyClaimDay / dailyTransferDay via self-delete + recreate).
+//
+// leaderboard/{userId}:
+//   - get, list: any signed-in user (zero PII; supports orderBy generosityPoints / totalWins).
+//   - create, update: owner only (isOwner(userId), uid == userId, valid schema & recent updatedAt).
+//   - delete:    denied.
+//
+// dailyChallenges/{dateKey}/entries/{userId}:
+//   - get, list: any signed-in user (zero PII).
+//   - create:    owner only (isOwner(userId), valid YYYY-MM-DD dateKey within +/-1 day of UTC
+//                request.time, uid == userId, valid schema).
+//   - update, delete: denied (immutable once submitted).
+//
+// customPuzzles/{puzzleId}:
+//   - get, list: any signed-in user (zero PII).
+//   - create:    signed-in creator (creatorUid == auth.uid, id == puzzleId, solvesCount == 0,
+//                recent createdAt/updatedAt, valid schema).
+//   - update:    any signed-in user incrementing solvesCount by +1 and updating updatedAt only
+//                (all other fields strictly immutable).
+//   - delete:    creator only (resource.data.creatorUid == auth.uid).
 //
 // transferCodes/{code}:
 //   - get:       any signed-in user (PII-free lookup by exact transfer code).
@@ -161,11 +233,15 @@ rules_version = '2';
 //                (3) late/full spectator: append self only if not already in spectators
 //                    (existing spectators prefix unchanged),
 //                (4) room participant in playing: per-slot immutability (caller edits own
-//                    slot only; host may also edit bot_* slots; solved requires turnsUsed >= 1;
-//                    modified lastActiveAt within +/- 120s of server time), and finish requires
-//                    solved player or all players done + rankings members of room, solved winner
-//                    in rank 0 when solved, and total payout <= 90% of potCoins (10% fee cap).
-//   - delete:    host only while status == 'waiting'.
+//                    slot only; host may also edit bot_* slots; active participant may mark
+//                    another unsolved player timedOut after > 45s inactivity; solved requires
+//                    turnsUsed >= 1; lastActiveAt only advances on turn increment or solve
+//                    transition within +1s of server time; turn/solve requires <= 45s since
+//                    before.lastActiveAt), and finish requires solved player or all players
+//                    done + rankings members of room, solved winner in rank 0, lowest-turns
+//                    non-timed-out runner-up in rank 1 (3+ players), and total payout <= 90%
+//                    of potCoins (10% fee cap).
+//   - delete:    host only while status == 'waiting' and players.size() == 1.
 //
 // ============================================================================
 
@@ -213,8 +289,75 @@ service cloud.firestore {
         && tsMillis <= request.time.toMillis() + 120000;
     }
 
+    function isNotFutureRecentMillis(ts) {
+      return ts is number
+        && ts >= request.time.toMillis() - 10000
+        && ts <= request.time.toMillis() + 1000;
+    }
+
     function currentUtcDay() {
       return int(request.time.toMillis() / 86400000);
+    }
+
+    function formatUtcDate(ts) {
+      return string(ts.year())
+        + '-' + string(100 + ts.month())[1:3]
+        + '-' + string(100 + ts.day())[1:3];
+    }
+
+    function isCurrentOrAdjacentUtcDateKey(dateKey) {
+      return dateKey in [
+        formatUtcDate(request.time - duration.value(86400, 's')),
+        formatUtcDate(request.time),
+        formatUtcDate(request.time + duration.value(86400, 's'))
+      ];
+    }
+
+    function isValidShortString(item, minLen, maxLen) {
+      return item is string && item.size() >= minLen && item.size() <= maxLen;
+    }
+
+    function isValidQuestClaimList(items) {
+      return items is list
+        && items.size() <= 5
+        && (items.size() < 1 || isValidShortString(items[0], 1, 32))
+        && (items.size() < 2 || isValidShortString(items[1], 1, 32))
+        && (items.size() < 3 || isValidShortString(items[2], 1, 32))
+        && (items.size() < 4 || isValidShortString(items[3], 1, 32))
+        && (items.size() < 5 || isValidShortString(items[4], 1, 32));
+    }
+
+    function isValidReferralCodeList(items) {
+      return items is list
+        && items.size() <= 20
+        && (items.size() < 1 || isValidShortString(items[0], 1, 32))
+        && (items.size() < 2 || isValidShortString(items[1], 1, 32))
+        && (items.size() < 3 || isValidShortString(items[2], 1, 32))
+        && (items.size() < 4 || isValidShortString(items[3], 1, 32))
+        && (items.size() < 5 || isValidShortString(items[4], 1, 32))
+        && (items.size() < 6 || isValidShortString(items[5], 1, 32))
+        && (items.size() < 7 || isValidShortString(items[6], 1, 32))
+        && (items.size() < 8 || isValidShortString(items[7], 1, 32))
+        && (items.size() < 9 || isValidShortString(items[8], 1, 32))
+        && (items.size() < 10 || isValidShortString(items[9], 1, 32))
+        && (items.size() < 11 || isValidShortString(items[10], 1, 32))
+        && (items.size() < 12 || isValidShortString(items[11], 1, 32))
+        && (items.size() < 13 || isValidShortString(items[12], 1, 32))
+        && (items.size() < 14 || isValidShortString(items[13], 1, 32))
+        && (items.size() < 15 || isValidShortString(items[14], 1, 32))
+        && (items.size() < 16 || isValidShortString(items[15], 1, 32))
+        && (items.size() < 17 || isValidShortString(items[16], 1, 32))
+        && (items.size() < 18 || isValidShortString(items[17], 1, 32))
+        && (items.size() < 19 || isValidShortString(items[18], 1, 32))
+        && (items.size() < 20 || isValidShortString(items[19], 1, 32));
+    }
+
+    function isValidExactThreeStrings(items, maxLen) {
+      return items is list
+        && items.size() == 3
+        && isValidShortString(items[0], 1, maxLen)
+        && isValidShortString(items[1], 1, maxLen)
+        && isValidShortString(items[2], 1, maxLen);
     }
 
     // ------------------------------------------------------------------------
@@ -236,6 +379,10 @@ service cloud.firestore {
           'generosityPoints', 'totalCoinsDonated', 'totalGemsDonated',
           'dailyClaimedCoins', 'dailyClaimedGems', 'dailyClaimDate', 'dailyClaimDay',
           'lastDonationId', 'lastClaimDonationId',
+          'dailyQuestsDate', 'dailySolvedCount', 'dailySharedCount',
+          'dailyCreatedPuzzles', 'dailyDonatedCount', 'dailyQuestsClaimed',
+          'dailyChallengeCompletedDate', 'totalPuzzlesCreated',
+          'totalSharesRewarded', 'claimedReferralCodes',
           'currentLevel', 'completedLevels', 'totalWins', 'totalLosses',
           'hintsUsed', 'currentStreak', 'bestStreak', 'theme',
           'soundEnabled', 'reduceMotion', 'createdAt', 'updatedAt'
@@ -245,9 +392,9 @@ service cloud.firestore {
         && data.email is string && (data.email == '' || isValidEmail(data.email))
         && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 65536
         && isValidTransferCodeFormat(data.transferCode)
-        && data.coins is number && data.coins >= 0 && data.coins <= 100000000
-        && data.gems is number && data.gems >= 0 && data.gems <= 1000000
-        && data.dailyTransferredAmount is number && data.dailyTransferredAmount >= 0 && data.dailyTransferredAmount <= 500
+        && data.coins is int && data.coins >= 0 && data.coins <= 100000000
+        && data.gems is int && data.gems >= 0 && data.gems <= 1000000
+        && data.dailyTransferredAmount is int && data.dailyTransferredAmount >= 0 && data.dailyTransferredAmount <= 500
         && isValidDateKey(data.dailyTransferDate)
         && (!('dailyTransferDay' in data)
           || (data.dailyTransferDay is int && data.dailyTransferDay >= 0))
@@ -273,13 +420,33 @@ service cloud.firestore {
           || (data.lastDonationId is string && data.lastDonationId.size() >= 1 && data.lastDonationId.size() <= 128))
         && (!('lastClaimDonationId' in data)
           || (data.lastClaimDonationId is string && data.lastClaimDonationId.size() >= 1 && data.lastClaimDonationId.size() <= 128))
-        && data.currentLevel is number && data.currentLevel >= 1 && data.currentLevel <= 500
+        && (!('dailyQuestsDate' in data)
+          || isValidDateKey(data.dailyQuestsDate))
+        && (!('dailySolvedCount' in data)
+          || (data.dailySolvedCount is int && data.dailySolvedCount >= 0 && data.dailySolvedCount <= 500))
+        && (!('dailySharedCount' in data)
+          || (data.dailySharedCount is int && data.dailySharedCount >= 0 && data.dailySharedCount <= 100))
+        && (!('dailyCreatedPuzzles' in data)
+          || (data.dailyCreatedPuzzles is int && data.dailyCreatedPuzzles >= 0 && data.dailyCreatedPuzzles <= 50))
+        && (!('dailyDonatedCount' in data)
+          || (data.dailyDonatedCount is int && data.dailyDonatedCount >= 0 && data.dailyDonatedCount <= 50))
+        && (!('dailyQuestsClaimed' in data)
+          || isValidQuestClaimList(data.dailyQuestsClaimed))
+        && (!('dailyChallengeCompletedDate' in data)
+          || isValidDateKey(data.dailyChallengeCompletedDate))
+        && (!('totalPuzzlesCreated' in data)
+          || (data.totalPuzzlesCreated is int && data.totalPuzzlesCreated >= 0 && data.totalPuzzlesCreated <= 10000))
+        && (!('totalSharesRewarded' in data)
+          || (data.totalSharesRewarded is int && data.totalSharesRewarded >= 0 && data.totalSharesRewarded <= 10000))
+        && (!('claimedReferralCodes' in data)
+          || isValidReferralCodeList(data.claimedReferralCodes))
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 500
         && data.completedLevels is map && data.completedLevels.size() <= 500
-        && data.totalWins is number && data.totalWins >= 0 && data.totalWins <= 1000000
-        && data.totalLosses is number && data.totalLosses >= 0 && data.totalLosses <= 1000000
-        && data.hintsUsed is number && data.hintsUsed >= 0 && data.hintsUsed <= 1000000
-        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 1000000
-        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 1000000
+        && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
+        && data.totalLosses is int && data.totalLosses >= 0 && data.totalLosses <= 1000000
+        && data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 1000000
+        && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 1000000
+        && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 1000000
         && data.theme in ['dark', 'light']
         && data.soundEnabled is bool
         && data.reduceMotion is bool
@@ -309,12 +476,56 @@ service cloud.firestore {
         && !('dailyClaimDate' in data)
         && !('dailyClaimDay' in data)
         && !('lastDonationId' in data)
-        && !('lastClaimDonationId' in data);
+        && !('lastClaimDonationId' in data)
+        && !('dailyQuestsDate' in data)
+        && !('dailySolvedCount' in data)
+        && !('dailySharedCount' in data)
+        && !('dailyCreatedPuzzles' in data)
+        && !('dailyDonatedCount' in data)
+        && !('dailyQuestsClaimed' in data)
+        && !('dailyChallengeCompletedDate' in data)
+        && !('totalPuzzlesCreated' in data)
+        && !('totalSharesRewarded' in data)
+        && !('claimedReferralCodes' in data);
+    }
+
+    function isValidDonationRewardMatch(donationPath) {
+      let d = getAfter(donationPath).data;
+      let amt = d.originalAmount;
+      let genDelta = request.resource.data.get('generosityPoints', 0) - resource.data.get('generosityPoints', 0);
+      let coinsDelta = request.resource.data.get('totalCoinsDonated', 0) - resource.data.get('totalCoinsDonated', 0);
+      let gemsDelta = request.resource.data.get('totalGemsDonated', 0) - resource.data.get('totalGemsDonated', 0);
+      return d.donorUid == request.auth.uid
+        && d.updatedAt == request.resource.data.updatedAt
+        && (
+          (d.currency == 'coins'
+            && coinsDelta == amt
+            && gemsDelta == 0
+            && ((amt < 55 && genDelta == 5) || (amt >= 55 && genDelta == int((amt + 5) / 10))))
+          || (d.currency == 'gems'
+            && coinsDelta == 0
+            && gemsDelta == amt
+            && genDelta == amt * 25)
+        );
+    }
+
+    function isValidDonationCountersUpdate() {
+      let unchanged = request.resource.data.get('generosityPoints', 0) == resource.data.get('generosityPoints', 0)
+        && request.resource.data.get('totalCoinsDonated', 0) == resource.data.get('totalCoinsDonated', 0)
+        && request.resource.data.get('totalGemsDonated', 0) == resource.data.get('totalGemsDonated', 0);
+      let newId = request.resource.data.get('lastDonationId', '');
+      return unchanged
+        || (newId is string
+          && newId.size() >= 1
+          && newId != resource.data.get('lastDonationId', '')
+          && !exists(/databases/$(database)/documents/donations/$(newId))
+          && existsAfter(/databases/$(database)/documents/donations/$(newId))
+          && isValidDonationRewardMatch(/databases/$(database)/documents/donations/$(newId)));
     }
 
     function isValidOwnerUserUpdate() {
       return request.resource.data.coins >= 0
-        && request.resource.data.coins <= resource.data.coins + 2000
+        && request.resource.data.coins <= resource.data.coins + 2700
         && request.resource.data.gems >= 0
         && request.resource.data.gems <= resource.data.gems + 10
         && request.resource.data.currentLevel >= resource.data.currentLevel
@@ -324,27 +535,34 @@ service cloud.firestore {
         && request.resource.data.totalLosses >= resource.data.totalLosses
         && request.resource.data.totalLosses <= resource.data.totalLosses + 1
         && request.resource.data.hintsUsed >= resource.data.hintsUsed
+        && request.resource.data.currentStreak <= resource.data.currentStreak + 1
         && request.resource.data.bestStreak >= resource.data.bestStreak
+        && request.resource.data.bestStreak <= resource.data.bestStreak + 1
         && request.resource.data.bestStreak >= request.resource.data.currentStreak
         && request.resource.data.dailyTransferDate >= resource.data.dailyTransferDate
         && request.resource.data.get('dailyTransferDay', 0) >= resource.data.get('dailyTransferDay', 0)
         && request.resource.data.get('dailyTransferDay', 0) <= currentUtcDay()
-        && (request.resource.data.dailyTransferDate != resource.data.dailyTransferDate
-          || request.resource.data.dailyTransferredAmount >= resource.data.dailyTransferredAmount)
         && (request.resource.data.get('dailyTransferDay', 0) != resource.data.get('dailyTransferDay', 0)
           || request.resource.data.dailyTransferredAmount >= resource.data.dailyTransferredAmount)
-        && request.resource.data.get('generosityPoints', 0) >= resource.data.get('generosityPoints', 0)
-        && request.resource.data.get('generosityPoints', 0) <= resource.data.get('generosityPoints', 0) + 500
-        && request.resource.data.get('totalCoinsDonated', 0) >= resource.data.get('totalCoinsDonated', 0)
-        && request.resource.data.get('totalCoinsDonated', 0) <= resource.data.get('totalCoinsDonated', 0) + 1000
-        && request.resource.data.get('totalGemsDonated', 0) >= resource.data.get('totalGemsDonated', 0)
-        && request.resource.data.get('totalGemsDonated', 0) <= resource.data.get('totalGemsDonated', 0) + 20
+        && isValidDonationCountersUpdate()
         && request.resource.data.get('dailyClaimDate', '') >= resource.data.get('dailyClaimDate', '')
         && request.resource.data.get('dailyClaimDay', 0) >= resource.data.get('dailyClaimDay', 0)
         && request.resource.data.get('dailyClaimDay', 0) <= currentUtcDay()
         && (request.resource.data.get('dailyClaimDay', 0) != resource.data.get('dailyClaimDay', 0)
           || (request.resource.data.get('dailyClaimedCoins', 0) >= resource.data.get('dailyClaimedCoins', 0)
-            && request.resource.data.get('dailyClaimedGems', 0) >= resource.data.get('dailyClaimedGems', 0)));
+            && request.resource.data.get('dailyClaimedGems', 0) >= resource.data.get('dailyClaimedGems', 0)))
+        && request.resource.data.get('dailyQuestsDate', '') >= resource.data.get('dailyQuestsDate', '')
+        && (request.resource.data.get('dailyQuestsDate', '') != resource.data.get('dailyQuestsDate', '')
+          || resource.data.get('dailyQuestsDate', '') == ''
+          || (request.resource.data.get('dailySolvedCount', 0) >= resource.data.get('dailySolvedCount', 0)
+            && request.resource.data.get('dailySharedCount', 0) >= resource.data.get('dailySharedCount', 0)
+            && request.resource.data.get('dailyCreatedPuzzles', 0) >= resource.data.get('dailyCreatedPuzzles', 0)
+            && request.resource.data.get('dailyDonatedCount', 0) >= resource.data.get('dailyDonatedCount', 0)
+            && request.resource.data.get('dailyQuestsClaimed', []).size() >= resource.data.get('dailyQuestsClaimed', []).size()))
+        && request.resource.data.get('dailyChallengeCompletedDate', '') >= resource.data.get('dailyChallengeCompletedDate', '')
+        && request.resource.data.get('totalPuzzlesCreated', 0) >= resource.data.get('totalPuzzlesCreated', 0)
+        && request.resource.data.get('totalSharesRewarded', 0) >= resource.data.get('totalSharesRewarded', 0)
+        && request.resource.data.get('claimedReferralCodes', []).size() >= resource.data.get('claimedReferralCodes', []).size();
     }
 
     function isValidSenderDebit(senderPath, recipientId, delta) {
@@ -415,8 +633,8 @@ service cloud.firestore {
         && data.toUid != data.fromUid
         && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 100
         && isValidTransferCodeFormat(data.toCode)
-        && data.amount is number && data.amount >= 10 && data.amount <= 500
-        && data.fee is number && data.fee >= 5 && data.fee <= 100
+        && data.amount is int && data.amount >= 10 && data.amount <= 500
+        && data.fee is int && data.fee >= 5 && data.fee <= 100
         && data.timestamp is number && data.timestamp > 0;
     }
 
@@ -579,7 +797,7 @@ service cloud.firestore {
         && p.uid is string && p.uid.size() >= 1 && p.uid.size() <= 128
         && p.displayName is string && p.displayName.size() >= 1 && p.displayName.size() <= 100
         && p.avatar is string && p.avatar.size() >= 1 && p.avatar.size() <= 65536
-        && p.turnsUsed is number && p.turnsUsed >= 0 && p.turnsUsed <= 50
+        && p.turnsUsed is int && p.turnsUsed >= 0 && p.turnsUsed <= 50
         && p.solved is bool
         && p.lastActiveAt is number && p.lastActiveAt > 0
         && (!('solvedAt' in p) || (p.solvedAt is number && p.solvedAt > 0))
@@ -623,6 +841,16 @@ service cloud.firestore {
         || (n > 5 && players[5].uid == uid && players[5].solved == true);
     }
 
+    function isNonTimedOutPlayerUid(players, uid) {
+      let n = players.size();
+      return (n > 0 && players[0].uid == uid && players[0].get('timedOut', false) == false)
+        || (n > 1 && players[1].uid == uid && players[1].get('timedOut', false) == false)
+        || (n > 2 && players[2].uid == uid && players[2].get('timedOut', false) == false)
+        || (n > 3 && players[3].uid == uid && players[3].get('timedOut', false) == false)
+        || (n > 4 && players[4].uid == uid && players[4].get('timedOut', false) == false)
+        || (n > 5 && players[5].uid == uid && players[5].get('timedOut', false) == false);
+    }
+
     function hasSpectatorUid(spectators, uid) {
       let n = spectators.size();
       return (n > 0 && spectators[0].uid == uid)
@@ -655,7 +883,7 @@ service cloud.firestore {
         && after.solved == before.solved
         && !('solvedAt' in after) && !('solvedAt' in before)
         && !('timedOut' in after) && !('timedOut' in before)
-        && isRecentMillis(after.lastActiveAt);
+        && isNotFutureRecentMillis(after.lastActiveAt);
     }
 
     function areAllPlayersStartUnchanged(beforeList, afterList) {
@@ -667,6 +895,23 @@ service cloud.firestore {
         && (n < 4 || isPlayerStartUnchanged(beforeList[3], afterList[3]))
         && (n < 5 || isPlayerStartUnchanged(beforeList[4], afterList[4]))
         && (n < 6 || isPlayerStartUnchanged(beforeList[5], afterList[5]));
+    }
+
+    function isAtLeastSlotSolvedAt(ts, players, idx) {
+      return idx >= players.size()
+        || !(players[idx] is map)
+        || players[idx].get('solved', false) != true
+        || !(players[idx].get('solvedAt', 0) is number)
+        || ts >= players[idx].get('solvedAt', 0);
+    }
+
+    function isAtLeastAllSolvedAt(ts, players) {
+      return isAtLeastSlotSolvedAt(ts, players, 0)
+        && isAtLeastSlotSolvedAt(ts, players, 1)
+        && isAtLeastSlotSolvedAt(ts, players, 2)
+        && isAtLeastSlotSolvedAt(ts, players, 3)
+        && isAtLeastSlotSolvedAt(ts, players, 4)
+        && isAtLeastSlotSolvedAt(ts, players, 5);
     }
 
     function isValidPlayerSlotUpdate(before, after, hostUid, maxTurns) {
@@ -686,10 +931,33 @@ service cloud.firestore {
           && (('solvedAt' in after) == after.solved)
           && (
             (!('solvedAt' in before) && !('solvedAt' in after))
-            || (!('solvedAt' in before) && ('solvedAt' in after) && isRecentMillis(after.solvedAt))
+            || (!('solvedAt' in before) && ('solvedAt' in after)
+              && isNotFutureRecentMillis(after.solvedAt)
+              && after.solvedAt >= resource.data.get('startedAt', resource.data.createdAt)
+              && isAtLeastAllSolvedAt(after.solvedAt, resource.data.players))
             || (('solvedAt' in before) && ('solvedAt' in after) && after.solvedAt == before.solvedAt)
           )
-          && (after.lastActiveAt == before.lastActiveAt || isRecentMillis(after.lastActiveAt)));
+          && (after.lastActiveAt == before.lastActiveAt
+            || ((after.turnsUsed > before.turnsUsed || (!before.solved && after.solved))
+              && isNotFutureRecentMillis(after.lastActiveAt)))
+          && (!(after.turnsUsed > before.turnsUsed || after.solved == true)
+            || (request.time.toMillis() - before.lastActiveAt <= 45000
+              || request.time.toMillis() - resource.data.get('startedAt', 0) <= 45000)))
+        || (isRoomPlayerUid(resource.data.players, request.auth.uid)
+          && !isOwnSlot
+          && before.get('timedOut', false) == false
+          && before.solved == false
+          && (request.time.toMillis() - before.lastActiveAt > 45000
+            && request.time.toMillis() - resource.data.get('startedAt', 0) > 45000)
+          && after.get('timedOut', false) == true
+          && after.uid == before.uid
+          && after.displayName == before.displayName
+          && after.avatar == before.avatar
+          && after.turnsUsed == before.turnsUsed
+          && after.solved == before.solved
+          && ((!('solvedAt' in before) && !('solvedAt' in after))
+            || (('solvedAt' in before) && ('solvedAt' in after) && after.solvedAt == before.solvedAt))
+          && after.lastActiveAt == before.lastActiveAt);
     }
 
     function hasAtMostOneChangedPlayerSlot(beforePlayers, afterPlayers) {
@@ -757,9 +1025,9 @@ service cloud.firestore {
         && r.keys().hasOnly(['uid', 'displayName', 'place', 'payoutCoins', 'payoutGems'])
         && r.uid is string && r.uid.size() >= 1 && r.uid.size() <= 128
         && r.displayName is string && r.displayName.size() >= 1 && r.displayName.size() <= 100
-        && r.place is number && r.place >= 1 && r.place <= 6
-        && r.payoutCoins is number && r.payoutCoins >= 0 && r.payoutCoins <= 100000
-        && r.payoutGems is number && r.payoutGems >= 0 && r.payoutGems <= 1;
+        && r.place is int && r.place >= 1 && r.place <= 6
+        && r.payoutCoins is int && r.payoutCoins >= 0 && r.payoutCoins <= 100000
+        && r.payoutGems is int && r.payoutGems >= 0 && r.payoutGems <= 1;
     }
 
     function areValidRankings(rankings) {
@@ -773,21 +1041,46 @@ service cloud.firestore {
         && (rankings.size() < 6 || isValidRanking(rankings[5]));
     }
 
-    function getPlayerSolvedAt(players, uid) {
-      let padded = players.concat([
-        {'uid': '', 'solvedAt': 0},
-        {'uid': '', 'solvedAt': 0},
-        {'uid': '', 'solvedAt': 0},
-        {'uid': '', 'solvedAt': 0},
-        {'uid': '', 'solvedAt': 0},
-        {'uid': '', 'solvedAt': 0}
-      ]);
-      return {'true': padded[0].get('solvedAt', 0), 'false': 0}[string(padded[0].uid == uid)]
-        + {'true': padded[1].get('solvedAt', 0), 'false': 0}[string(padded[1].uid == uid)]
-        + {'true': padded[2].get('solvedAt', 0), 'false': 0}[string(padded[2].uid == uid)]
-        + {'true': padded[3].get('solvedAt', 0), 'false': 0}[string(padded[3].uid == uid)]
-        + {'true': padded[4].get('solvedAt', 0), 'false': 0}[string(padded[4].uid == uid)]
-        + {'true': padded[5].get('solvedAt', 0), 'false': 0}[string(padded[5].uid == uid)];
+    function isOtherActiveHumanSlot(players, idx, selfUid) {
+      return idx < players.size()
+        && players[idx].uid != selfUid
+        && !players[idx].uid.matches("^bot_[0-9]+$")
+        && players[idx].get('timedOut', false) == false;
+    }
+
+    function hasOtherActiveHuman(players, selfUid) {
+      return isOtherActiveHumanSlot(players, 0, selfUid)
+        || isOtherActiveHumanSlot(players, 1, selfUid)
+        || isOtherActiveHumanSlot(players, 2, selfUid)
+        || isOtherActiveHumanSlot(players, 3, selfUid)
+        || isOtherActiveHumanSlot(players, 4, selfUid)
+        || isOtherActiveHumanSlot(players, 5, selfUid);
+    }
+
+    function isSlotAtLeastTurns(players, idx, winnerUid, minTurns) {
+      return idx >= players.size()
+        || players[idx].uid == winnerUid
+        || players[idx].get('timedOut', false) == true
+        || minTurns <= players[idx].turnsUsed;
+    }
+
+    function isAtMostAllRunnerUpTurns(players, winnerUid, runnerTurns) {
+      return isSlotAtLeastTurns(players, 0, winnerUid, runnerTurns)
+        && isSlotAtLeastTurns(players, 1, winnerUid, runnerTurns)
+        && isSlotAtLeastTurns(players, 2, winnerUid, runnerTurns)
+        && isSlotAtLeastTurns(players, 3, winnerUid, runnerTurns)
+        && isSlotAtLeastTurns(players, 4, winnerUid, runnerTurns)
+        && isSlotAtLeastTurns(players, 5, winnerUid, runnerTurns);
+    }
+
+    function isLowestTurnsRunnerUp(afterPlayers, winnerUid, runnerUpUid) {
+      let n = afterPlayers.size();
+      return (n > 0 && afterPlayers[0].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[0].turnsUsed))
+        || (n > 1 && afterPlayers[1].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[1].turnsUsed))
+        || (n > 2 && afterPlayers[2].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[2].turnsUsed))
+        || (n > 3 && afterPlayers[3].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[3].turnsUsed))
+        || (n > 4 && afterPlayers[4].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[4].turnsUsed))
+        || (n > 5 && afterPlayers[5].uid == runnerUpUid && isAtMostAllRunnerUpTurns(afterPlayers, winnerUid, afterPlayers[5].turnsUsed));
     }
 
     function areFinishRankingsValid(rankings, potCoins, beforePlayers, afterPlayers, maxTurns) {
@@ -808,10 +1101,11 @@ service cloud.firestore {
             (rankings.size() == 1
               && rankings[0].payoutCoins == netPot)
             || (rankings.size() == 2
+              && afterPlayers.size() >= 3
               && isRoomPlayerUid(beforePlayers, rankings[1].uid)
               && rankings[1].uid != rankings[0].uid
-              && isSolvedPlayerUid(afterPlayers, rankings[1].uid)
-              && getPlayerSolvedAt(afterPlayers, rankings[0].uid) <= getPlayerSolvedAt(afterPlayers, rankings[1].uid)
+              && isNonTimedOutPlayerUid(afterPlayers, rankings[1].uid)
+              && isLowestTurnsRunnerUp(afterPlayers, rankings[0].uid, rankings[1].uid)
               && rankings[1].place == 2
               && rankings[0].payoutCoins == maxFirst
               && rankings[1].payoutCoins == netPot - maxFirst
@@ -823,7 +1117,7 @@ service cloud.firestore {
 
     function isValidRoom(data, roomCode) {
       return data.keys().hasAll([
-          'code', 'status', 'levelId', 'secretRule', 'validExamples',
+          'code', 'status', 'levelId', 'validExamples',
           'invalidExamples', 'buyInCoins', 'potCoins', 'maxPlayers',
           'maxTurns', 'hostUid', 'players', 'spectators', 'rankings',
           'createdAt', 'updatedAt'
@@ -832,22 +1126,25 @@ service cloud.firestore {
           'code', 'status', 'levelId', 'secretRule', 'validExamples',
           'invalidExamples', 'buyInCoins', 'potCoins', 'maxPlayers',
           'maxTurns', 'hostUid', 'players', 'spectators', 'rankings',
+          'outcomeClaimedByUid', 'outcomeClaimedAt',
           'startedAt', 'createdAt', 'updatedAt'
         ])
         && data.code is string && data.code == roomCode && data.code.size() >= 4 && data.code.size() <= 16 && data.code.matches("^[A-Z0-9]+$")
-        && data.status in ['waiting', 'playing', 'finished']
-        && data.levelId is number && data.levelId >= 1 && data.levelId <= 500
-        && data.secretRule is string && data.secretRule.size() >= 1 && data.secretRule.size() <= 500
+        && data.status in ['waiting', 'playing', 'pending_outcome', 'finished']
+        && data.levelId is int && data.levelId >= 1 && data.levelId <= 500
+        && (!('secretRule' in data) || (data.secretRule is string && data.secretRule.size() >= 1 && data.secretRule.size() <= 500))
         && isValidExampleList(data.validExamples)
         && isValidExampleList(data.invalidExamples)
-        && data.buyInCoins is number && data.buyInCoins >= 0 && data.buyInCoins <= 10000
-        && data.potCoins is number && data.potCoins >= 0 && data.potCoins <= 100000
-        && data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 6
-        && data.maxTurns is number && data.maxTurns >= 1 && data.maxTurns <= 30
+        && data.buyInCoins is int && data.buyInCoins >= 0 && data.buyInCoins <= 10000
+        && data.potCoins is int && data.potCoins >= 0 && data.potCoins <= 100000
+        && data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 6
+        && data.maxTurns is int && data.maxTurns >= 1 && data.maxTurns <= 30
         && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
         && areValidRoomPlayers(data.players, data.maxPlayers)
         && data.spectators is list && data.spectators.size() <= 20
         && areValidRankings(data.rankings)
+        && (!('outcomeClaimedByUid' in data) || (data.outcomeClaimedByUid is string && data.outcomeClaimedByUid.size() >= 1 && data.outcomeClaimedByUid.size() <= 128))
+        && (!('outcomeClaimedAt' in data) || (data.outcomeClaimedAt is number && data.outcomeClaimedAt > 0))
         && (!('startedAt' in data) || (data.startedAt is number && data.startedAt > 0))
         && data.createdAt is number && data.createdAt > 0
         && isRecentMillis(data.updatedAt);
@@ -855,6 +1152,9 @@ service cloud.firestore {
 
     function isValidRoomCreate(data, roomCode) {
       return isValidRoom(data, roomCode)
+        && !('secretRule' in data)
+        && !('outcomeClaimedByUid' in data)
+        && !('outcomeClaimedAt' in data)
         && data.hostUid == request.auth.uid
         && data.status == 'waiting'
         && data.potCoins == data.buyInCoins
@@ -864,10 +1164,11 @@ service cloud.firestore {
         && data.players[0].solved == false
         && !('solvedAt' in data.players[0])
         && !('timedOut' in data.players[0])
-        && isRecentMillis(data.players[0].lastActiveAt)
+        && isNotFutureRecentMillis(data.players[0].lastActiveAt)
         && data.spectators.size() == 0
         && data.rankings.size() == 0
-        && !('startedAt' in data);
+        && !('startedAt' in data)
+        && isNotFutureRecentMillis(data.createdAt);
     }
 
     function isValidRoomJoinAsPlayer() {
@@ -878,18 +1179,19 @@ service cloud.firestore {
         && !isRoomPlayer(resource.data.players)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'potCoins', 'status', 'startedAt', 'updatedAt'])
         && request.resource.data.players.size() == prevCount + 1
-        && request.resource.data.players[0:prevCount] == resource.data.players
+        && ((reachedMax && areAllPlayersStartUnchanged(resource.data.players, request.resource.data.players[0:prevCount]))
+          || (!reachedMax && request.resource.data.players[0:prevCount] == resource.data.players))
         && request.resource.data.players[prevCount].uid == request.auth.uid
         && request.resource.data.players[prevCount].turnsUsed == 0
         && request.resource.data.players[prevCount].solved == false
         && !('solvedAt' in request.resource.data.players[prevCount])
         && !('timedOut' in request.resource.data.players[prevCount])
-        && isRecentMillis(request.resource.data.players[prevCount].lastActiveAt)
+        && isNotFutureRecentMillis(request.resource.data.players[prevCount].lastActiveAt)
         && request.resource.data.potCoins == resource.data.potCoins + resource.data.buyInCoins
         && ((reachedMax
             && request.resource.data.status == 'playing'
             && 'startedAt' in request.resource.data
-            && isRecentMillis(request.resource.data.startedAt))
+            && isNotFutureRecentMillis(request.resource.data.startedAt))
           || (!reachedMax
             && request.resource.data.status == 'waiting'
             && !('startedAt' in request.resource.data)));
@@ -926,24 +1228,25 @@ service cloud.firestore {
             && areAllPlayersStartUnchanged(resource.data.players, request.resource.data.players)
             && request.resource.data.status == 'playing'
             && 'startedAt' in request.resource.data
-            && isRecentMillis(request.resource.data.startedAt))
-          // Host adds a demo bot (existing players prefix strictly unchanged)
+            && isNotFutureRecentMillis(request.resource.data.startedAt))
+          // Host adds a demo bot (existing players prefix unchanged unless auto-starting)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'potCoins', 'status', 'startedAt', 'updatedAt'])
             && prevCount < resource.data.maxPlayers
             && nextCount == prevCount + 1
-            && request.resource.data.players[0:prevCount] == resource.data.players
+            && ((reachedMax && areAllPlayersStartUnchanged(resource.data.players, request.resource.data.players[0:prevCount]))
+              || (!reachedMax && request.resource.data.players[0:prevCount] == resource.data.players))
             && request.resource.data.players[prevCount].uid.matches("^bot_[0-9]+$")
             && !isRoomPlayerUid(resource.data.players, request.resource.data.players[prevCount].uid)
             && request.resource.data.players[prevCount].turnsUsed == 0
             && request.resource.data.players[prevCount].solved == false
             && !('solvedAt' in request.resource.data.players[prevCount])
             && !('timedOut' in request.resource.data.players[prevCount])
-            && isRecentMillis(request.resource.data.players[prevCount].lastActiveAt)
+            && isNotFutureRecentMillis(request.resource.data.players[prevCount].lastActiveAt)
             && request.resource.data.potCoins == resource.data.potCoins + resource.data.buyInCoins
             && ((reachedMax
                 && request.resource.data.status == 'playing'
                 && 'startedAt' in request.resource.data
-                && isRecentMillis(request.resource.data.startedAt))
+                && isNotFutureRecentMillis(request.resource.data.startedAt))
               || (!reachedMax
                 && request.resource.data.status == 'waiting'
                 && !('startedAt' in request.resource.data))))
@@ -957,10 +1260,41 @@ service cloud.firestore {
         && (
           // Active turn / timeout progress
           (request.resource.data.status == 'playing'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'updatedAt']))
-          // Finish game and record rankings bounded by potCoins and 10% system fee
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'updatedAt'])
+            && !('outcomeClaimedByUid' in request.resource.data)
+            && !('outcomeClaimedAt' in request.resource.data)
+            && request.resource.data.rankings == [])
+          // Claim outcome when another active human opponent is present (requires two-party confirmation)
+          || (request.resource.data.status == 'pending_outcome'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'players', 'status', 'rankings', 'outcomeClaimedByUid', 'outcomeClaimedAt', 'updatedAt'
+            ])
+            && hasOtherActiveHuman(request.resource.data.players, request.auth.uid)
+            && request.resource.data.get('outcomeClaimedByUid', '') == request.auth.uid
+            && isNotFutureRecentMillis(request.resource.data.get('outcomeClaimedAt', 0))
+            && areFinishRankingsValid(
+              request.resource.data.rankings,
+              resource.data.potCoins,
+              resource.data.players,
+              request.resource.data.players,
+              resource.data.maxTurns
+            )
+            && (
+              (!hasAnySolvedPlayer(request.resource.data.players)
+                && areAllPlayersDone(request.resource.data.players, resource.data.maxTurns))
+              || (hasAnySolvedPlayer(request.resource.data.players)
+                && (resource.data.players.size() <= 2
+                  || request.resource.data.rankings.size() == 2
+                  || areAllPlayersDone(request.resource.data.players, resource.data.maxTurns)))
+            ))
+          // Direct finish only when no other active human opponent exists, or all players are done with no winner
           || (request.resource.data.status == 'finished'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'status', 'rankings', 'updatedAt'])
+            && !('outcomeClaimedByUid' in request.resource.data)
+            && !('outcomeClaimedAt' in request.resource.data)
+            && (!hasOtherActiveHuman(request.resource.data.players, request.auth.uid)
+              || (areAllPlayersDone(request.resource.data.players, resource.data.maxTurns)
+                && !hasAnySolvedPlayer(request.resource.data.players)))
             && areFinishRankingsValid(
               request.resource.data.rankings,
               resource.data.potCoins,
@@ -977,6 +1311,129 @@ service cloud.firestore {
                   || areAllPlayersDone(request.resource.data.players, resource.data.maxTurns)))
             ))
         );
+    }
+
+    function isValidPendingOutcomeConfirmUpdate() {
+      return resource.data.status == 'pending_outcome'
+        && request.resource.data.status == 'finished'
+        && isRoomPlayerUid(resource.data.players, request.auth.uid)
+        && (
+          request.auth.uid != resource.data.get('outcomeClaimedByUid', '')
+          || request.time.toMillis() - resource.data.get('outcomeClaimedAt', 0) > 60000
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isRecentMillis(request.resource.data.updatedAt);
+    }
+
+    function isValidRejectPlayerSlot(before, after) {
+      return after.uid == before.uid
+        && after.displayName == before.displayName
+        && after.avatar == before.avatar
+        && after.turnsUsed == before.turnsUsed
+        && after.get('timedOut', false) == before.get('timedOut', false)
+        && after.solved == false
+        && !('solvedAt' in after)
+        && isNotFutureRecentMillis(after.lastActiveAt);
+    }
+
+    function areAllRejectPlayersValid(beforeList, afterList) {
+      let n = beforeList.size();
+      return afterList.size() == n
+        && (n < 1 || isValidRejectPlayerSlot(beforeList[0], afterList[0]))
+        && (n < 2 || isValidRejectPlayerSlot(beforeList[1], afterList[1]))
+        && (n < 3 || isValidRejectPlayerSlot(beforeList[2], afterList[2]))
+        && (n < 4 || isValidRejectPlayerSlot(beforeList[3], afterList[3]))
+        && (n < 5 || isValidRejectPlayerSlot(beforeList[4], afterList[4]))
+        && (n < 6 || isValidRejectPlayerSlot(beforeList[5], afterList[5]));
+    }
+
+    function isValidPendingOutcomeRejectUpdate() {
+      return resource.data.status == 'pending_outcome'
+        && request.resource.data.status == 'playing'
+        && isRoomPlayerUid(resource.data.players, request.auth.uid)
+        && request.auth.uid != resource.data.get('outcomeClaimedByUid', '')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'players', 'rankings', 'outcomeClaimedByUid', 'outcomeClaimedAt', 'updatedAt'
+        ])
+        && request.resource.data.rankings == []
+        && !('outcomeClaimedByUid' in request.resource.data)
+        && !('outcomeClaimedAt' in request.resource.data)
+        && isRecentMillis(request.resource.data.updatedAt)
+        && request.resource.data.players.size() == resource.data.players.size()
+        && areAllRejectPlayersValid(resource.data.players, request.resource.data.players);
+    }
+
+    // ------------------------------------------------------------------------
+    // Domain Validators: leaderboard (PII-free)
+    // ------------------------------------------------------------------------
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'avatar', 'generosityPoints',
+          'totalWins', 'bestStreak', 'currentLevel', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatar', 'generosityPoints',
+          'totalWins', 'bestStreak', 'currentLevel', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 65536
+        && data.generosityPoints is int && data.generosityPoints >= 0 && data.generosityPoints <= 100000000
+        && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
+        && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 1000000
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 500
+        && isRecentMillis(data.updatedAt);
+    }
+
+    function matchesUserLeaderboardStats(userId) {
+      let u = get(/databases/$(database)/documents/users/$(userId)).data;
+      return request.resource.data.generosityPoints == u.get('generosityPoints', 0)
+        && request.resource.data.totalWins == u.totalWins
+        && request.resource.data.bestStreak == u.bestStreak
+        && request.resource.data.currentLevel == u.currentLevel;
+    }
+
+    // ------------------------------------------------------------------------
+    // Domain Validators: dailyChallenges/{dateKey}/entries (PII-free)
+    // ------------------------------------------------------------------------
+
+    function isValidDailyEntry(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatar', 'turnsUsed', 'solvedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'avatar', 'turnsUsed', 'solvedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 65536
+        && data.turnsUsed is int && data.turnsUsed >= 1 && data.turnsUsed <= 50
+        && isRecentMillis(data.solvedAt);
+    }
+
+    // ------------------------------------------------------------------------
+    // Domain Validators: customPuzzles (PII-free)
+    // ------------------------------------------------------------------------
+
+    function isValidCustomPuzzle(data) {
+      return data.keys().hasAll([
+          'id', 'creatorUid', 'creatorName', 'creatorAvatar', 'secretRule',
+          'validExamples', 'invalidExamples', 'hints', 'solvesCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'creatorUid', 'creatorName', 'creatorAvatar', 'secretRule',
+          'validExamples', 'invalidExamples', 'hints', 'solvesCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 100
+        && data.creatorAvatar is string && data.creatorAvatar.size() >= 1 && data.creatorAvatar.size() <= 65536
+        && data.secretRule is string && data.secretRule.size() >= 4 && data.secretRule.size() <= 160
+        && isValidExactThreeStrings(data.validExamples, 200)
+        && isValidExactThreeStrings(data.invalidExamples, 200)
+        && isValidExactThreeStrings(data.hints, 300)
+        && data.solvesCount is int && data.solvesCount >= 0 && data.solvesCount <= 1000000
+        && data.createdAt is int && data.createdAt > 0
+        && data.updatedAt is int && data.updatedAt > 0;
     }
 
     // ------------------------------------------------------------------------
@@ -996,6 +1453,55 @@ service cloud.firestore {
             && isValidOwnerUserUpdate())
           || isValidIncomingTransfer(userId));
       allow delete: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidLeaderboardEntry(request.resource.data)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && matchesUserLeaderboardStats(userId);
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && areImmutableFieldsUnchanged(['uid'])
+        && isValidLeaderboardEntry(request.resource.data)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && matchesUserLeaderboardStats(userId);
+      allow delete: if false;
+    }
+
+    match /dailyChallenges/{dateKey}/entries/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && isValidDateKey(dateKey)
+        && isCurrentOrAdjacentUtcDateKey(dateKey)
+        && request.resource.data.uid == userId
+        && isValidDailyEntry(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /customPuzzles/{puzzleId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.creatorUid == request.auth.uid
+        && request.resource.data.id == puzzleId
+        && request.resource.data.solvesCount == 0
+        && isRecentMillis(request.resource.data.createdAt)
+        && isRecentMillis(request.resource.data.updatedAt)
+        && isValidCustomPuzzle(request.resource.data);
+      allow update: if isAuthenticated()
+        && request.auth.uid != resource.data.creatorUid
+        && isValidCustomPuzzle(request.resource.data)
+        && areImmutableFieldsUnchanged([
+          'id', 'creatorUid', 'creatorName', 'creatorAvatar', 'secretRule',
+          'validExamples', 'invalidExamples', 'hints', 'createdAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solvesCount', 'updatedAt'])
+        && request.resource.data.solvesCount == resource.data.solvesCount + 1
+        && isRecentMillis(request.resource.data.updatedAt);
+      allow delete: if isAuthenticated()
+        && resource.data.creatorUid == request.auth.uid;
     }
 
     match /transferCodes/{code} {
@@ -1072,10 +1578,13 @@ service cloud.firestore {
           || isValidRoomJoinAsSpectator()
           || isValidHostWaitingUpdate()
           || isValidParticipantPlayingUpdate()
+          || isValidPendingOutcomeConfirmUpdate()
+          || isValidPendingOutcomeRejectUpdate()
         );
       allow delete: if isAuthenticated()
         && resource.data.hostUid == request.auth.uid
-        && resource.data.status == 'waiting';
+        && resource.data.status == 'waiting'
+        && resource.data.players.size() == 1;
     }
 
     // Default deny for all other paths

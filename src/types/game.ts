@@ -269,7 +269,7 @@ export interface UserProfile {
   updatedAt: number;
 }
 
-export type RoomStatus = 'waiting' | 'playing' | 'finished';
+export type RoomStatus = 'waiting' | 'playing' | 'pending_outcome' | 'finished';
 
 export interface RoomPlayer {
   uid: string;
@@ -286,7 +286,7 @@ export interface MultiplayerRoom {
   code: string;
   status: RoomStatus;
   levelId: number;
-  secretRule: string;
+  secretRule?: string;
   validExamples: string[];
   invalidExamples: string[];
   buyInCoins: number;
@@ -297,6 +297,8 @@ export interface MultiplayerRoom {
   players: RoomPlayer[];
   spectators: { uid: string; displayName: string }[];
   rankings: { uid: string; displayName: string; place: number; payoutCoins: number; payoutGems: number }[];
+  outcomeClaimedByUid?: string;
+  outcomeClaimedAt?: number;
   startedAt?: number;
   createdAt: number;
   updatedAt: number;

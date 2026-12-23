@@ -116,6 +116,7 @@ function hydrateProfile(
 ): UserProfile {
   const now = Date.now();
   return {
+    ...raw,
     uid: raw.uid,
     displayName: raw.displayName.trim() || 'שחקן עיקרון',
     email: raw.email.trim().toLowerCase(),
@@ -374,6 +375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           displayName: existing.displayName || fbUser.displayName || 'שחקן עיקרון',
           email: fbUser.email || existing.email,
           avatar: existing.avatar === 'owl' && fbUser.photoURL ? fbUser.photoURL : existing.avatar,
+          updatedAt: Date.now(),
         });
         await setDoc(ref, merged, { merge: true });
         setUser(merged);
