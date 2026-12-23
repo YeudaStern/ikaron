@@ -83,13 +83,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [sharedResultMsg, setSharedResultMsg] = useState<string | null>(null);
   const soundOn = user?.soundEnabled ?? true;
   const cfg = CYCLE_CONFIG[level.tier];
-  const isEasyCycle1 = cfg.cyclePosition === 1;
   const isMasterCycle4 = cfg.cyclePosition === 4;
 
   // Game lifecycle
   const [phase, setPhase] = useState<'briefing' | 'playing' | 'out_of_turns' | 'won' | 'lost'>('briefing');
-  const [doubleOrNothing, setDoubleOrNothing] = useState(false);
-  const [paidEntryFee, setPaidEntryFee] = useState(0);
+  const [selectedBet, setSelectedBet] = useState<number>(0);
+  const [activeBet, setActiveBet] = useState<number>(0);
+  const [betWonCoins, setBetWonCoins] = useState<number>(0);
+  const [betLostCoins, setBetLostCoins] = useState<number>(0);
 
   // Gameplay state
   const [inputType, setInputType] = useState<InputType>('word');
@@ -134,40 +135,41 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   if (!user) return null;
 
-  const isSpecialMode = mode === 'daily' || mode === 'custom';
   const isReplay = mode === 'normal' && Boolean(user.completedLevels[level.id]);
-  const activeEntryFee =
-    isReplay || isSpecialMode
-      ? 0
-      : doubleOrNothing && isEasyCycle1
-      ? cfg.entryFeeCoins * 2
-      : cfg.entryFeeCoins;
+  const isOwnCustomPuzzle = mode === 'custom' && customPuzzle?.creatorUid === user.uid;
+  const canBet = !isReplay && !isOwnCustomPuzzle;
   const maxTurnCap = cfg.maxTurns + extensionsUsed * ECONOMY_COSTS.EXTEND_TURNS_AMOUNT;
   const progressPct = Math.max(0, Math.round((turnsLeft / maxTurnCap) * 100));
   const nextHintCost = hintsRevealed < 3 ? ECONOMY_COSTS.HINT_COSTS[hintsRevealed] : 0;
   const nextExtendCost =
     ECONOMY_COSTS.EXTEND_TURNS_COSTS[Math.min(extensionsUsed, ECONOMY_COSTS.EXTEND_TURNS_COSTS.length - 1)];
 
+  const settleBetLossIfNeeded = async () => {
+    if (activeBet <= 0) return 0;
+    const penalty = Math.min(user.coins, activeBet * 2);
+    setActiveBet(0);
+    setBetLostCoins(penalty);
+    if (penalty > 0) {
+      await adjustBalances(-penalty, 0);
+    }
+    return penalty;
+  };
+
   const handleStartLevel = async () => {
     if (startingLevel) return;
     setErrorMsg(null);
-    if (activeEntryFee > 0 && user.coins < activeEntryFee) {
-      setErrorMsg(`אין מספיק מטבעות לכניסה (נדרשים ${activeEntryFee} 🪙).`);
+    const betToLock = canBet ? selectedBet : 0;
+    if (betToLock > 0 && user.coins < betToLock * 2) {
+      setErrorMsg(`כדי להמר על ${betToLock} 🪙 נדרשים לפחות ${betToLock * 2} 🪙 ביתרה (במקרה של הפסד כפול).`);
       sfx.miss(soundOn);
       return;
     }
     setStartingLevel(true);
     try {
-      if (activeEntryFee > 0) {
-        const ok = await adjustBalances(-activeEntryFee, 0);
-        if (!ok) {
-          setErrorMsg('לא ניתן היה לעדכן את יתרת המטבעות. נסו שוב.');
-          sfx.miss(soundOn);
-          return;
-        }
-      }
       sfx.click(soundOn);
-      setPaidEntryFee(activeEntryFee);
+      setActiveBet(betToLock);
+      setBetWonCoins(0);
+      setBetLostCoins(0);
       setPhase('playing');
     } catch (err) {
       console.error('Failed to start level:', err);
@@ -179,10 +181,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   };
 
   /**
-   * Restart Level: resets board and question counter WITHOUT refunding entry fee.
+   * Restart Level: resets board and question counter. If an active bet is running mid-game, settles double loss.
    */
-  const handleRestartWithoutRefund = () => {
+  const handleRestartWithoutRefund = async () => {
     sfx.click(soundOn);
+    if (phase === 'playing' || phase === 'out_of_turns') {
+      await settleBetLossIfNeeded();
+    }
     setEntries([]);
     setTurnsLeft(cfg.maxTurns);
     setTotalTurnsUsed(0);
@@ -194,6 +199,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     setGuessText('');
     setGuessFeedback(null);
     setErrorMsg(null);
+    setActiveBet(0);
+    setBetWonCoins(0);
+    setBetLostCoins(0);
     setPhase('playing');
   };
 
@@ -232,7 +240,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       setErrorMsg(null);
       setIsAllInShot(false);
       setGuessText(trimmed);
-      setGuessFeedback('זיהינו שניסיתם לנחש את הכלל — לחצו "אמת את הכלל" כדי להגיש!');
+      setGuessFeedback('זיהינו שניסיתם לנחש את הכלל: לחצו "אמת את הכלל" כדי להגיש!');
       setShowGuessModal(true);
       return;
     }
@@ -353,6 +361,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   const handleGiveUp = async (freezeStreak = false) => {
     sfx.lose(soundOn);
+    await settleBetLossIfNeeded();
     setStreakFrozen(freezeStreak);
     setPhase('lost');
     await recordGameLoss({ hintsUsedInGame: hintsRevealed, freezeStreak });
@@ -377,33 +386,44 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       if (result.isCorrect) {
         const used = Math.max(1, totalTurnsUsed);
         const stars = Math.max(1, Math.min(3, (turnsLeft >= 3 ? 3 : 2) - Math.floor(hintsRevealed / 2)));
+        const betBonus = activeBet;
+        setActiveBet(0);
+        setBetWonCoins(betBonus);
 
         if (mode === 'daily') {
           const dailyRes = await completeDailyChallenge(used);
+          if (betBonus > 0) {
+            await adjustBalances(betBonus, 0);
+          }
           setEarnedStars(stars);
-          setEarnedCoins(dailyRes.coins);
+          setEarnedCoins(dailyRes.coins + betBonus);
           setEarnedGems(dailyRes.gems);
           setShowGuessModal(false);
           setPhase('won');
           sfx.win(soundOn);
         } else if (mode === 'custom' && customPuzzle) {
           const isOwnPuzzle = customPuzzle.creatorUid === user.uid;
-          const reward = isOwnPuzzle ? 0 : ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS;
+          const baseReward = isOwnPuzzle ? 0 : ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS;
+          const totalReward = baseReward + (isOwnPuzzle ? 0 : betBonus);
           if (!isOwnPuzzle) {
             await recordCustomPuzzleSolve(customPuzzle.id);
-            await adjustBalances(reward, 0);
+            if (totalReward > 0) {
+              await adjustBalances(totalReward, 0);
+            }
           }
           setEarnedStars(stars);
-          setEarnedCoins(reward);
+          setEarnedCoins(totalReward);
           setEarnedGems(0);
           setShowGuessModal(false);
           setPhase('won');
           sfx.win(soundOn);
         } else {
-          let coinsReward = isReplay ? 0 : isAllInShot ? paidEntryFee : cfg.rewardCoins;
-          if (!isReplay && !isAllInShot && doubleOrNothing && isEasyCycle1 && used <= 3) {
-            coinsReward = cfg.rewardCoins * 2;
-          }
+          const baseReward = isReplay
+            ? 0
+            : isAllInShot
+            ? Math.round(cfg.rewardCoins * 0.5)
+            : cfg.rewardCoins;
+          const coinsReward = isReplay ? 0 : baseReward + betBonus;
           const gemsReward = isReplay || isAllInShot ? 0 : cfg.rewardGems;
 
           setEarnedStars(stars);
@@ -430,6 +450,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
         if (isAllInShot) {
           // Missed the free All-In shot -> Loss
+          await settleBetLossIfNeeded();
           setShowGuessModal(false);
           setPhase('lost');
           await recordGameLoss({ hintsUsedInGame: hintsRevealed, freezeStreak: false });
@@ -487,7 +508,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 type="button"
                 onClick={() => setConfirmAction('restart')}
                 className="tap-target rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 flex items-center justify-center transition-colors"
-                aria-label="התחל מחדש (ללא החזר דמי כניסה)"
+                aria-label="התחל שלב מחדש"
                 title="התחל מחדש"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -565,7 +586,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         )}
       </div>
 
-      {/* PRE-GAME BRIEFING (Entry Fee + Double or Nothing on Easy) */}
+      {/* PRE-GAME BRIEFING (Free Entry + Optional Pre-Game Bet) */}
       {phase === 'briefing' && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -577,27 +598,35 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           </div>
 
           <div>
-            <h2 className="text-xl font-black">מוכנים לפצח את שלב {level.id}?</h2>
+            <h2 className="text-xl font-black">
+              {mode === 'daily'
+                ? 'מוכנים לאתגר היומי?'
+                : mode === 'custom' && customPuzzle
+                ? `מוכנים לחידה של ${customPuzzle.creatorName}?`
+                : `מוכנים לפצח את שלב ${level.id}?`}
+            </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {isReplay
                 ? 'שלב שכבר הושלם · משחק חופשי לחיזוק וללא עלות או פרס'
-                : cfg.description}
+                : 'הכניסה לכל השלבים היא חינם! ניתן להוסיף הימור לפני שמתחילים.'}
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <div className="text-slate-500 text-[10px]">דמי כניסה</div>
-              <div className="font-black text-amber-500 text-sm mt-0.5">
-                {isReplay ? 'חינם' : `${activeEntryFee} 🪙`}
-              </div>
+              <div className="text-slate-500 text-[10px]">כניסה</div>
+              <div className="font-black text-emerald-500 text-sm mt-0.5">חינם</div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
               <div className="text-slate-500 text-[10px]">פרס ניצחון</div>
               <div className="font-black text-emerald-500 text-sm mt-0.5">
-                {isReplay
+                {isReplay || isOwnCustomPuzzle
                   ? 'ללא פרס'
-                  : `+${doubleOrNothing ? cfg.rewardCoins * 2 : cfg.rewardCoins} 🪙${cfg.rewardGems > 0 ? ` +${cfg.rewardGems}💎` : ''}`}
+                  : mode === 'daily'
+                  ? `+${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_COINS + selectedBet} 🪙 +${ECONOMY_COSTS.DAILY_CHALLENGE_REWARD_GEMS}💎`
+                  : mode === 'custom'
+                  ? `+${ECONOMY_COSTS.CUSTOM_PUZZLE_SOLVE_COINS + selectedBet} 🪙`
+                  : `+${cfg.rewardCoins + selectedBet} 🪙${cfg.rewardGems > 0 ? ` +${cfg.rewardGems}💎` : ''}`}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
@@ -606,37 +635,61 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </div>
           </div>
 
-          {/* Double or Nothing Toggle (Cycle-Level 1 Easy ONLY, not on free replays) */}
-          {isEasyCycle1 && !isReplay && (
-            <button
-              type="button"
-              onClick={() => {
-                sfx.click(soundOn);
-                setDoubleOrNothing((v) => !v);
-              }}
-              className={`w-full p-4 rounded-2xl border text-right transition-all flex items-center justify-between gap-3 ${
-                doubleOrNothing
-                  ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/25'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60'
-              }`}
-            >
-              <div>
+          {/* Optional Pre-Game Bet Selector (Offline Stages Only) */}
+          {canBet && (
+            <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/8 text-right space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className="text-sm font-black flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-amber-500" />
-                  כפול או כלום (Double or Nothing)
+                  הימור לפני השלב (רשות)
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  הכפילו את דמי הכניסה וקבלו פרס כפול אם תפתרו ב-3 תורות או פחות!
-                </div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  יתרה: {user.coins} 🪙
+                </span>
               </div>
-              <div
-                className={`w-12 h-7 rounded-full p-1 flex items-center shrink-0 transition-colors ${
-                  doubleOrNothing ? 'bg-amber-500 justify-start' : 'bg-slate-300 dark:bg-slate-700 justify-end'
-                }`}
-              >
-                <div className="w-5 h-5 rounded-full bg-white shadow" />
+
+              <div className="grid grid-cols-5 gap-1.5">
+                {ECONOMY_COSTS.STAGE_BET_OPTIONS.map((amt) => {
+                  const canAfford = amt === 0 || user.coins >= amt * 2;
+                  const active = selectedBet === amt;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => {
+                        sfx.click(soundOn);
+                        setSelectedBet(amt);
+                      }}
+                      className={`min-h-10 rounded-xl text-xs font-black transition-all ${
+                        active
+                          ? 'bg-amber-500 text-slate-950 shadow'
+                          : canAfford
+                          ? 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-amber-500/50'
+                          : 'bg-slate-200/60 dark:bg-slate-800/40 text-slate-400 opacity-50 cursor-not-allowed'
+                      }`}
+                    >
+                      {amt === 0 ? 'ללא' : `${amt} 🪙`}
+                    </button>
+                  );
+                })}
               </div>
-            </button>
+
+              <div className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                {selectedBet === 0 ? (
+                  <span>משחק רגיל בחינם ללא סיכון מטבעות.</span>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      בניצחון: +{selectedBet} 🪙 בונוס נוסף
+                    </span>
+                    <span className="text-rose-600 dark:text-rose-400">
+                      בהפסד: -{selectedBet * 2} 🪙 (הפסד כפול!)
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {errorMsg && <p className="text-xs text-rose-500 font-bold">{errorMsg}</p>}
@@ -653,7 +706,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 ? 'מתחיל שלב...'
                 : isReplay
                 ? 'התחל חזרה חינם'
-                : `שלם ${activeEntryFee} מטבעות והתחל`}
+                : selectedBet > 0
+                ? `התחל חינם עם הימור של ${selectedBet} 🪙`
+                : 'התחל שלב חינם'}
             </button>
 
             <button
@@ -693,7 +748,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <h2 className="text-xl font-black">{level.secretRule}</h2>
             <p className="text-xs text-white/90 mt-1.5 font-bold">
               {earnedCoins > 0 || earnedGems > 0
-                ? `זכית ב-+${earnedCoins} 🪙${earnedGems > 0 ? ` וגם +${earnedGems} 💎` : ''}`
+                ? `זכית ב-+${earnedCoins} 🪙${earnedGems > 0 ? ` וגם +${earnedGems} 💎` : ''}${betWonCoins > 0 ? ` (כולל בונוס הימור +${betWonCoins} 🪙!)` : ''}`
                 : isReplay
                 ? 'כל הכבוד! הושלם במצב חזרה (ללא פרס)'
                 : 'פיצוח מבריק!'}
@@ -769,7 +824,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           <div>
             <h2 className="text-lg font-black">נגמרו התורות! מה תבחרו?</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              עדיין יש לכם הזדמנות להציל את השלב
+              {activeBet > 0
+                ? `זהירות: יש הימור פעיל של ${activeBet} 🪙 (הפסד יוריד ${activeBet * 2} 🪙)`
+                : 'עדיין יש לכם הזדמנות להציל את השלב'}
             </p>
           </div>
 
@@ -798,7 +855,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               className="w-full min-h-12 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2"
             >
               <Brain className="w-4 h-4" />
-              ניחוש אחרון חינם (All-In) — החזר דמי כניסה בהצלחה!
+              ניחוש אחרון חינם (All-In): הזדמנות אחרונה לפיצוח!
             </button>
 
             {/* Option 3: Give Up & Reveal (with optional Master Streak Freeze) */}
@@ -819,7 +876,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               className="w-full min-h-12 px-4 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 font-bold text-xs flex items-center justify-center gap-2"
             >
               <Eye className="w-4 h-4" />
-              ויתור וחשיפת הכלל (ללא החזר מטבעות)
+              {activeBet > 0
+                ? `ויתור וחשיפת הכלל (הפסד כפול: -${activeBet * 2} 🪙)`
+                : 'ויתור וחשיפת הכלל'}
             </button>
           </div>
         </motion.div>
@@ -833,6 +892,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           className="glass-card rounded-3xl p-6 border-rose-500/40 text-center space-y-4"
         >
           <div className="text-xs font-bold text-rose-500">השלב הסתיים</div>
+          {betLostCoins > 0 && (
+            <div className="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-xs font-black text-rose-500">
+              הפסד הימור כפול: -{betLostCoins} 🪙
+            </div>
+          )}
           <div className="p-4 rounded-2xl bg-indigo-500/15 border border-indigo-500/30">
             <div className="text-[11px] font-bold text-indigo-500 mb-1">הכלל הנסתר היה:</div>
             <div className="font-black text-base">{level.secretRule}</div>
@@ -850,7 +914,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               className="flex-1 min-h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-4 h-4" />
-              שחק שוב (ללא החזר)
+              שחק שוב חינם
             </button>
             <button
               type="button"
@@ -1090,7 +1154,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 <div>
                   <h3 className="font-black text-base">מצב חום (Heat Mode)</h3>
                   <p className="text-xs text-slate-500">
-                    קבלו ציון קרבה 0–100% להשערה שלכם ({ECONOMY_COSTS.HEAT_MODE_COINS} 🪙 לבדיקה)
+                    קבלו ציון קרבה 0 עד 100% להשערה שלכם ({ECONOMY_COSTS.HEAT_MODE_COINS} 🪙 לבדיקה)
                   </p>
                 </div>
               </div>
@@ -1178,7 +1242,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   </h3>
                   <p className="text-xs text-slate-500">
                     {isAllInShot
-                      ? 'הזדמנות אחרונה — הצלחה תחזיר את דמי הכניסה!'
+                      ? activeBet > 0
+                        ? `הזדמנות אחרונה! הצלחה תזכה בפרס ובבונוס ההימור, ופספוס יוריד ${activeBet * 2} 🪙.`
+                        : 'הזדמנות אחרונה לפיצוח השלב!'
                       : 'ניחוש שגוי יוריד תור אחד. נסחו בבירור בעברית.'}
                   </p>
                 </div>
@@ -1233,10 +1299,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         }
         message={
           confirmAction === 'restart'
-            ? 'הלוח והתורות יתאפסו, ללא החזר של דמי הכניסה שכבר שולמו. האם אתה בטוח?'
+            ? activeBet > 0
+              ? `הלוח והתורות יתאפסו והימור השלב הפעיל יחויב בהפסד כפול (-${activeBet * 2} 🪙). האם אתה בטוח?`
+              : 'הלוח והתורות יתאפסו בחינם. האם אתה בטוח?'
             : confirmAction === 'skip'
             ? `הדילוג יעלה ${ECONOMY_COSTS.SKIP_LEVEL_GEMS} גבישים 💎 ויעביר אותך מיד לשלב הבא. האם אתה בטוח?`
-            : 'ויתור יסיים את השלב ללא החזר מטבעות ויאפס את הרצף הנוכחי. האם אתה בטוח?'
+            : activeBet > 0
+            ? `ויתור יסיים את השלב, יחייב הפסד כפול של -${activeBet * 2} 🪙 על ההימור, ויאפס את הרצף הנוכחי. האם אתה בטוח?`
+            : 'ויתור יסיים את השלב ויאפס את הרצף הנוכחי. האם אתה בטוח?'
         }
         confirmLabel={
           confirmAction === 'restart'
@@ -1248,7 +1318,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         onConfirm={async () => {
           const action = confirmAction;
           setConfirmAction(null);
-          if (action === 'restart') handleRestartWithoutRefund();
+          if (action === 'restart') await handleRestartWithoutRefund();
           else if (action === 'skip') await handleSkipLevel();
           else if (action === 'giveup') await handleGiveUp(false);
         }}

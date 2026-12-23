@@ -45,7 +45,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
       <div>
         <h1 className="text-2xl font-black">מפת השלבים</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          מוצגים שלבים 1–{unlockedWindow} · שלבים שהושלמו פתוחים לחזרה חינם
+          מוצגים שלבים 1 עד {unlockedWindow} · כל השלבים בכניסה חינם
         </p>
       </div>
 
@@ -117,8 +117,8 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
                       ))}
                     </div>
                   ) : (
-                    <span className="text-[10px] font-bold text-slate-500">
-                      {cfg.entryFeeCoins} 🪙
+                    <span className="text-[10px] font-bold text-emerald-500">
+                      חינם · +{cfg.rewardCoins} 🪙
                     </span>
                   )}
 
@@ -147,7 +147,7 @@ export const LevelsScreen: React.FC<LevelsScreenProps> = ({ onSelectLevel }) => 
           ועוד שלבים מסתוריים מחכים בהמשך...
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          התקדמו עוד {nextUnlockIn} שלבים כדי לפתוח אוטומטית את 50 השלבים הבאים ({unlockedWindow + 1}–{unlockedWindow + 50}).
+          התקדמו עוד {nextUnlockIn} שלבים כדי לפתוח אוטומטית את 50 השלבים הבאים ({unlockedWindow + 1} עד {unlockedWindow + 50}).
         </p>
       </div>
     </motion.div>

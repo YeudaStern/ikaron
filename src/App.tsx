@@ -206,7 +206,7 @@ const AppShell: React.FC = () => {
         {isOffline && (
           <div className="bg-amber-500 text-slate-950 text-xs font-bold py-2 px-4 text-center flex items-center justify-center gap-2 safe-top">
             <WifiOff className="w-3.5 h-3.5" />
-            אין חיבור לאינטרנט — המשחק ממשיך לעבוד במצב מקומי.
+            אין חיבור לאינטרנט: המשחק ממשיך לעבוד במצב מקומי.
           </div>
         )}
 

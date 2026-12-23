@@ -38,7 +38,7 @@ export const AuthScreen: React.FC = () => {
         return;
       }
       if (password !== confirmPassword) {
-        setError('הסיסמאות אינן תואמות — יש להזין את אותה סיסמה פעמיים.');
+        setError('הסיסמאות אינן תואמות: יש להזין את אותה סיסמה פעמיים.');
         return;
       }
     }

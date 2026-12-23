@@ -1,7 +1,7 @@
 /**
  * Hebrew text processing & input safeguards.
  * - Strips punctuation & extra spaces
- * - Strips niqqud (vowel marks U+0591–U+05C7) unless required
+ * - Strips niqqud (vowel marks U+0591-U+05C7) unless required
  * - Normalizes final letters (ך->כ, ם->מ, ן->נ, ף->פ, ץ->צ) ONLY when the rule is semantic/phonetic
  * - Strictly preserves final letters when the rule explicitly tests orthography
  */

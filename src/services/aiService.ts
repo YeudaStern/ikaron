@@ -73,7 +73,7 @@ Official Secret Rule: "${params.secretRule}"
 Player's Final Guess: "${params.userGuess}"
 
 RULES:
-1. Judge purely by MEANING and logical equivalence — NEVER require exact wording.
+1. Judge purely by MEANING and logical equivalence, NEVER require exact wording.
 2. Be generous and smart with natural Hebrew paraphrases, slang, singular/plural, masculine/feminine, missing definite articles (ה'), informal phrasing, and minor typos:
    - "האות הראשונה והאחרונה אותה אות" / "אות ראשונה ואחרונה זהות" / "מתחיל ונגמר באותה אות" / "אותה אות בהתחלה ובסוף" ALL match "מילים שמתחילות ומסתיימות באותה אות".
    - "מתחיל ב-א" / "האות הראשונה א" / "פותח באלף" ALL match "מילים שמתחילות באות א".
