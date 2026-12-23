@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   limit,
@@ -92,7 +93,6 @@ export async function createPvPRoom(
     code,
     status: 'waiting',
     levelId: lvl.id,
-    secretRule: lvl.secretRule,
     validExamples: [...lvl.validExamples],
     invalidExamples: [...lvl.invalidExamples],
     buyInCoins,
@@ -154,8 +154,12 @@ export async function joinPvPRoom(
   }
 
   const now = Date.now();
+  const autoStart = room.players.length + 1 >= room.maxPlayers;
+  const existingPlayers = autoStart
+    ? room.players.map((p) => ({ ...p, lastActiveAt: now }))
+    : room.players;
   const nextPlayers: RoomPlayer[] = [
-    ...room.players,
+    ...existingPlayers,
     {
       uid: user.uid,
       displayName: user.displayName,
@@ -166,14 +170,12 @@ export async function joinPvPRoom(
     },
   ];
   const nextPot = room.potCoins + room.buyInCoins;
-  // Auto-start ONLY if max player limit is reached
-  const autoStart = nextPlayers.length >= room.maxPlayers;
 
   const patch: Partial<MultiplayerRoom> = {
     players: nextPlayers,
     potCoins: nextPot,
     status: autoStart ? 'playing' : 'waiting',
-    startedAt: autoStart ? now : undefined,
+    ...(autoStart ? { startedAt: now } : {}),
   };
   await updatePvPRoom(code, patch);
 
@@ -196,6 +198,31 @@ export async function updatePvPRoom(
   const rooms = loadLocalRooms();
   if (rooms[code]) {
     saveLocalRoom({ ...rooms[code], ...stamped });
+  }
+}
+
+export async function rejectPendingOutcome(
+  code: string,
+  players: RoomPlayer[]
+): Promise<void> {
+  const now = Date.now();
+  if (isFirebaseConfigured && db) {
+    await updateDoc(doc(db, 'rooms', code), {
+      status: 'playing',
+      players,
+      rankings: [],
+      outcomeClaimedByUid: deleteField(),
+      outcomeClaimedAt: deleteField(),
+      updatedAt: now,
+    });
+    return;
+  }
+  const rooms = loadLocalRooms();
+  if (rooms[code]) {
+    const next = { ...rooms[code], status: 'playing' as const, players, rankings: [], updatedAt: now };
+    delete next.outcomeClaimedByUid;
+    delete next.outcomeClaimedAt;
+    saveLocalRoom(next);
   }
 }
 

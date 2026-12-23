@@ -999,8 +999,8 @@ function matchRuleConcept(secretRule: string, userGuess: string): number | null 
   if (r.includes('גימטריה')) {
     const hasGem = /(גימטריה|סכומ האותיות|ערכ מספרי|חישוב מספרי)/.test(g);
     if (!hasGem) return null;
-    const ruleNums = r.match(/\d+/g) ?? [];
-    const guessNums = g.match(/\d+/g) ?? [];
+    const ruleNums: string[] = r.match(/\d+/g) ?? [];
+    const guessNums: string[] = g.match(/\d+/g) ?? [];
     if (ruleNums.length > 0) {
       const allNumsMatch = ruleNums.every((n) => guessNums.includes(n));
       return allNumsMatch ? 0.94 : 0.55;
