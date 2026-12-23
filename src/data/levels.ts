@@ -46,7 +46,7 @@ const CURATED_MAP: Record<number, Level> = Object.fromEntries(
   CURATED_LEVELS.map((l) => [l.id, l])
 );
 
-// Procedural Hebrew generator pools for Levels 201–1200+
+// Procedural Hebrew generator pools for Levels 201-1200+
 const PROC_LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
 const PROC_TITLES = [
   'צופן נסתר', 'שביל ההיגיון', 'מפתח המחשבה', 'חידת הדפוס', 'מראה לשונית',
@@ -181,7 +181,7 @@ function generateProceduralLevel(id: number): Level {
 
 /**
  * Retrieve any level by ID (1..1200+ seamlessly).
- * Levels 1–200 are curated; levels 201+ are deterministically generated on demand.
+ * Levels 1-200 are curated; levels 201+ are deterministically generated on demand.
  */
 export function getLevelById(id: number): Level {
   const safeId = Math.max(1, Math.floor(id));

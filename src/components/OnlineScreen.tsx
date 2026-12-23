@@ -524,7 +524,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
             </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            כל הקודם זוכה — ההצטרפות לחדר עם מקום פנוי היא מיידית ללא צורך באישור הפותח.
+            כל הקודם זוכה: ההצטרפות לחדר עם מקום פנוי היא מיידית ללא צורך באישור הפותח.
           </p>
 
           {openRooms.length === 0 ? (
@@ -856,7 +856,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
         </div>
       )}
 
-      {/* PENDING OUTCOME — TWO-PARTY CONFIRMATION */}
+      {/* PENDING OUTCOME - TWO-PARTY CONFIRMATION */}
       {room.status === 'pending_outcome' && (
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}

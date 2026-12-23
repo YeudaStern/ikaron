@@ -167,7 +167,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>מצב חזרה · כניסה חינם (ללא פרס)</span>
             ) : (
               <>
-                <span>כניסה: {tierCfg.entryFeeCoins} 🪙</span>
+                <span>כניסה חינם</span>
                 <span className="opacity-50">|</span>
                 <span>
                   פרס: +{tierCfg.rewardCoins} 🪙
@@ -267,7 +267,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </div>
 
-      {/* Unlocked Horizon Card — Entire Card Clickable */}
+      {/* Unlocked Horizon Card - Entire Card Clickable */}
       <button
         type="button"
         onClick={() => {
@@ -282,7 +282,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <h3 className="text-sm font-bold">האופק הפתוח שלך</h3>
           </div>
           <span className="text-xs font-black text-indigo-500">
-            שלבים 1–{unlockedWindow} פתוחים
+            שלבים 1 עד {unlockedWindow} פתוחים
           </span>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">

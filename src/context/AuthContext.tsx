@@ -157,7 +157,7 @@ function mapFirebaseError(err: unknown): string {
     case 'auth/popup-closed-by-user':
       return 'חלון ההתחברות עם Google נסגר לפני השלמת התהליך.';
     case 'auth/popup-blocked':
-      return 'הדפדפן חסם חלונות קופצים — מעביר אוטומטית להתחברות במסך מלא...';
+      return 'הדפדפן חסם חלונות קופצים: מעביר אוטומטית להתחברות במסך מלא...';
     case 'auth/unauthorized-domain':
       return 'הדומיין הנוכחי אינו מאושר ב-Firebase Authentication (הוסיפו אותו ב-Authorized Domains).';
     case 'auth/requires-recent-login':
