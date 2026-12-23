@@ -30,7 +30,7 @@ import {
   subscribeToPvPRoom,
   updatePvPRoom,
 } from '../services/multiplayerService';
-import { evaluatePlayerInput, judgeFinalRuleGuess } from '../services/aiService';
+import { evaluatePlayerInput, judgePvpRuleServer } from '../services/aiService';
 import { getLevelById } from '../data/levels';
 import type { DeductionEntry, InputType, MultiplayerRoom } from '../types/game';
 import { Avatar } from './Avatar';
@@ -382,7 +382,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
     setSubmittingMove(true);
     setGuessMsg(null);
     try {
-      const res = await judgeFinalRuleGuess({
+      const res = await judgePvpRuleServer({
         secretRule: getRoomSecretRule(room),
         userGuess: guessText.trim(),
       });

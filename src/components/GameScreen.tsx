@@ -12,6 +12,7 @@ import {
   FastForward,
   Flame,
   Gem,
+  Heart,
   HelpCircle,
   Lightbulb,
   MessageSquare,
@@ -45,6 +46,8 @@ import {
 } from '../services/aiService';
 import {
   buildWordleResultShareText,
+  hasLikedCustomPuzzle,
+  likeCustomPuzzle,
   recordCustomPuzzleSolve,
 } from '../services/communityFeaturesService';
 import { useAuth } from '../context/AuthContext';
@@ -103,6 +106,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [eliminatedTheories, setEliminatedTheories] = useState<string[]>([]);
   const [loadingAI, setLoadingAI] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [highlightedEntryId, setHighlightedEntryId] = useState<string | null>(null);
+  const [likedCustom, setLikedCustom] = useState<boolean>(() =>
+    customPuzzle ? hasLikedCustomPuzzle(customPuzzle.id) : false
+  );
 
   // Collapsible Scratchpad
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
@@ -242,6 +249,28 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       setGuessText(trimmed);
       setGuessFeedback('זיהינו שניסיתם לנחש את הכלל: לחצו "אמת את הכלל" כדי להגיש!');
       setShowGuessModal(true);
+      return;
+    }
+
+    // Smart duplicate guard: if already checked on the board, highlight it without burning a turn.
+    const normalizeKey = (s: string) =>
+      s
+        .trim()
+        .replace(/[^\u0590-\u05FFa-zA-Z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+    const normInput = normalizeKey(trimmed);
+    const duplicate = entries.find(
+      (entry) => entry.inputType === inputType && normalizeKey(entry.input) === normInput
+    );
+    if (duplicate) {
+      sfx.hint(soundOn);
+      setHighlightedEntryId(duplicate.id);
+      setErrorMsg('כבר בדקתם את הקלט הזה! הוא מודגש כעת בלוח (לא ירד תור).');
+      setInputText('');
+      setTimeout(() => {
+        setHighlightedEntryId((cur) => (cur === duplicate.id ? null : cur));
+      }, 2600);
       return;
     }
 
@@ -755,6 +784,28 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </p>
           </div>
 
+          {mode === 'custom' && customPuzzle && customPuzzle.creatorUid !== user.uid && (
+            <button
+              type="button"
+              disabled={likedCustom}
+              onClick={async () => {
+                const ok = await likeCustomPuzzle(customPuzzle.id);
+                if (ok) {
+                  sfx.match(soundOn);
+                  setLikedCustom(true);
+                }
+              }}
+              className={`w-full min-h-11 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 transition-colors ${
+                likedCustom
+                  ? 'bg-rose-500/35 text-white cursor-default'
+                  : 'bg-white/20 hover:bg-white/30 text-white'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${likedCustom ? 'fill-rose-300 text-rose-200' : ''}`} />
+              {likedCustom ? 'אהבת את החידה הזו!' : `אהבתי את החידה של ${customPuzzle.creatorName}`}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={async () => {
@@ -1126,7 +1177,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
             לוח הסקת המסקנות ({entries.length})
           </h3>
-          <DeductionBoard entries={entries} />
+          <DeductionBoard entries={entries} highlightedEntryId={highlightedEntryId} />
         </div>
       )}
 

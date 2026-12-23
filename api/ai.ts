@@ -1,6 +1,6 @@
 /**
  * Secure Serverless AI Proxy (Vercel / Netlify / Firebase Functions compatible).
- * Keeps GEMINI_API_KEY strictly server-side — NEVER expose it in client bundles.
+ * Keeps GEMINI_API_KEY strictly server-side, NEVER expose it in client bundles.
  */
 
 interface ProxyRequestBody {

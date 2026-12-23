@@ -1421,7 +1421,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'creatorUid', 'creatorName', 'creatorAvatar', 'secretRule',
           'validExamples', 'invalidExamples', 'hints', 'solvesCount',
-          'createdAt', 'updatedAt'
+          'likesCount', 'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
         && data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128
@@ -1432,6 +1432,7 @@ service cloud.firestore {
         && isValidExactThreeStrings(data.invalidExamples, 200)
         && isValidExactThreeStrings(data.hints, 300)
         && data.solvesCount is int && data.solvesCount >= 0 && data.solvesCount <= 1000000
+        && (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000))
         && data.createdAt is int && data.createdAt > 0
         && data.updatedAt is int && data.updatedAt > 0;
     }
@@ -1487,6 +1488,7 @@ service cloud.firestore {
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.id == puzzleId
         && request.resource.data.solvesCount == 0
+        && (!('likesCount' in request.resource.data) || request.resource.data.likesCount == 0)
         && isRecentMillis(request.resource.data.createdAt)
         && isRecentMillis(request.resource.data.updatedAt)
         && isValidCustomPuzzle(request.resource.data);
@@ -1497,9 +1499,13 @@ service cloud.firestore {
           'id', 'creatorUid', 'creatorName', 'creatorAvatar', 'secretRule',
           'validExamples', 'invalidExamples', 'hints', 'createdAt'
         ])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solvesCount', 'updatedAt'])
-        && request.resource.data.solvesCount == resource.data.solvesCount + 1
-        && isRecentMillis(request.resource.data.updatedAt);
+        && isRecentMillis(request.resource.data.updatedAt)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solvesCount', 'updatedAt'])
+            && request.resource.data.solvesCount == resource.data.solvesCount + 1)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && request.resource.data.likesCount == resource.data.get('likesCount', 0) + 1)
+        );
       allow delete: if isAuthenticated()
         && resource.data.creatorUid == request.auth.uid;
     }

@@ -201,6 +201,7 @@ export interface CustomPuzzle {
   invalidExamples: [string, string, string];
   hints: [string, string, string];
   solvesCount: number;
+  likesCount?: number;
   createdAt: number;
   updatedAt: number;
 }

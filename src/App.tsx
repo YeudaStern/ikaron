@@ -9,6 +9,8 @@ import { CommunityBankScreen } from './components/CommunityBankScreen';
 import { GameScreen } from './components/GameScreen';
 import { OnlineScreen } from './components/OnlineScreen';
 import { ProfileScreen } from './components/ProfileScreen';
+import { SpeedRunScreen } from './components/SpeedRunScreen';
+import { OnboardingModal } from './components/OnboardingModal';
 import { BottomNav } from './components/BottomNav';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { getLevelById } from './data/levels';
@@ -24,12 +26,22 @@ interface NavState {
   levelId: number | null;
 }
 
+const ONBOARDING_KEY = 'ikaron_onboarding_seen_v1';
+
 const AppShell: React.FC = () => {
   const { user, loading, claimReferralBonus } = useAuth();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
   const [playingDaily, setPlayingDaily] = useState(false);
+  const [playingSpeedRun, setPlayingSpeedRun] = useState(false);
   const [activeCustomPuzzle, setActiveCustomPuzzle] = useState<CustomPuzzle | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [inviteRoomCode, setInviteRoomCode] = useState<string | null>(null);
   const [emailPasswordCode, setEmailPasswordCode] = useState<string | null>(null);
   const [referralBanner, setReferralBanner] = useState<string | null>(null);
@@ -40,6 +52,7 @@ const AppShell: React.FC = () => {
 
   const navigateTo = useCallback((nextTab: AppTab, nextLevelId: number | null = null) => {
     setPlayingDaily(false);
+    setPlayingSpeedRun(false);
     setActiveCustomPuzzle(null);
     const prev = navRef.current;
     if (prev.tab === nextTab && prev.levelId === nextLevelId) return;
@@ -55,6 +68,7 @@ const AppShell: React.FC = () => {
 
   const openDailyChallenge = useCallback(() => {
     setActiveLevelId(null);
+    setPlayingSpeedRun(false);
     setActiveCustomPuzzle(null);
     setPlayingDaily(true);
     try {
@@ -64,9 +78,22 @@ const AppShell: React.FC = () => {
     }
   }, []);
 
+  const openSpeedRun = useCallback(() => {
+    setActiveLevelId(null);
+    setPlayingDaily(false);
+    setActiveCustomPuzzle(null);
+    setPlayingSpeedRun(true);
+    try {
+      window.history.pushState({ tab: 'home', levelId: -3 }, '');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const openCustomPuzzle = useCallback((puzzle: CustomPuzzle) => {
     setActiveLevelId(null);
     setPlayingDaily(false);
+    setPlayingSpeedRun(false);
     setActiveCustomPuzzle(puzzle);
     try {
       window.history.pushState({ tab: 'community', levelId: -2 }, '');
@@ -85,6 +112,7 @@ const AppShell: React.FC = () => {
 
     const onPopState = (ev: PopStateEvent) => {
       setPlayingDaily(false);
+      setPlayingSpeedRun(false);
       setActiveCustomPuzzle(null);
       const state = ev.state as NavState | null;
       if (state && typeof state.tab === 'string') {
@@ -219,7 +247,17 @@ const AppShell: React.FC = () => {
 
         <main className="max-w-lg mx-auto px-4 safe-top pt-4">
           <AnimatePresence mode="wait">
-            {activeLevel ? (
+            {playingSpeedRun ? (
+              <motion.div
+                key="speed-run"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                transition={{ duration: 0.2 }}
+              >
+                <SpeedRunScreen onBack={() => navigateTo('home', null)} />
+              </motion.div>
+            ) : activeLevel ? (
               <motion.div
                 key={`game-${gameMode}-${activeLevel.id}`}
                 initial={{ opacity: 0, x: -16 }}
@@ -249,6 +287,8 @@ const AppShell: React.FC = () => {
                   <HomeScreen
                     onPlayLevel={(id) => navigateTo('home', id)}
                     onPlayDailyChallenge={openDailyChallenge}
+                    onPlaySpeedRun={openSpeedRun}
+                    onOpenGuide={() => setShowOnboarding(true)}
                     onGoToOnline={() => navigateTo('online', null)}
                     onGoToLevels={() => navigateTo('levels', null)}
                     onGoToProfile={() => navigateTo('profile', null)}
@@ -272,6 +312,18 @@ const AppShell: React.FC = () => {
             )}
           </AnimatePresence>
         </main>
+
+        <OnboardingModal
+          open={showOnboarding}
+          onClose={() => {
+            try {
+              localStorage.setItem(ONBOARDING_KEY, '1');
+            } catch {
+              // ignore
+            }
+            setShowOnboarding(false);
+          }}
+        />
 
         <BottomNav activeTab={activeTab} onChangeTab={handleTabChange} />
       </div>
