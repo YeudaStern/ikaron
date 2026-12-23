@@ -783,7 +783,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                             const ok = await likeCustomPuzzle(puz.id);
                             if (ok) {
                               sfx.match(soundOn);
-                              setFeedbackMsg('תודה! סימנת לייק לחידה.');
+                              setNotice({ type: 'ok', text: 'תודה! סימנת לייק לחידה.' });
                             }
                           }}
                           className={`min-h-10 px-2.5 rounded-xl text-[11px] font-black flex items-center gap-1 ${
@@ -827,9 +827,10 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                         markCreatorMilestoneClaimed(puz.id, milestone.milestone);
                         await adjustBalances(milestone.coins, milestone.gems);
                         sfx.win(soundOn);
-                        setFeedbackMsg(
-                          `מזל טוב! חידתך הגיעה ל-${milestone.milestone} פותרים! קיבלת +${milestone.coins} 🪙${milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}!`
-                        );
+                        setNotice({
+                          type: 'ok',
+                          text: `מזל טוב! חידתך הגיעה ל-${milestone.milestone} פותרים! קיבלת +${milestone.coins} 🪙${milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}!`,
+                        });
                       }}
                       className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
                     >
