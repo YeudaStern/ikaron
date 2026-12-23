@@ -255,7 +255,7 @@ const AppShell: React.FC = () => {
           </div>
         )}
 
-        <main className="relative z-10 max-w-lg mx-auto px-4 safe-top pt-4">
+        <main className="relative max-w-lg mx-auto px-4 safe-top pt-4">
           <AnimatePresence mode="wait">
             {playingSpeedRun ? (
               <motion.div
@@ -341,7 +341,9 @@ const AppShell: React.FC = () => {
           }}
         />
 
-        <BottomNav activeTab={activeTab} onChangeTab={handleTabChange} />
+        {!activeLevel && !playingSpeedRun && (
+          <BottomNav activeTab={activeTab} onChangeTab={handleTabChange} />
+        )}
       </div>
     </MotionConfig>
   );

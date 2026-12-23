@@ -1194,15 +1194,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-4 pt-6 pb-8"
             onClick={() => setShowHeatModal(false)}
           >
             <motion.div
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 24, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
+              exit={{ y: 24, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md glass-panel rounded-3xl p-6 safe-modal-bottom space-y-4 shadow-2xl"
+              className="w-full max-w-md glass-panel rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto sm:my-0"
             >
               <div className="flex items-center gap-2.5">
                 <div className="w-11 h-11 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
@@ -1278,20 +1278,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-4 pt-6 pb-8"
             onClick={() => setShowGuessModal(false)}
           >
             <motion.div
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 24, opacity: 0 }}
               animate={{ y: 0, opacity: 1, x: shakeGuess ? [0, -10, 10, -8, 8, 0] : 0 }}
-              exit={{ y: 40, opacity: 0 }}
+              exit={{ y: 24, opacity: 0 }}
               transition={{ duration: 0.25 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md glass-panel rounded-3xl p-6 safe-modal-bottom space-y-4 shadow-2xl"
+              className="w-full max-w-md glass-panel rounded-3xl p-5 space-y-3.5 shadow-2xl"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-                  <Brain className="w-6 h-6" />
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                  <Brain className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-black text-base">
@@ -1309,11 +1309,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
               <form onSubmit={handleSubmitGuess} className="space-y-3">
                 <textarea
-                  rows={3}
+                  rows={2}
+                  autoFocus
                   value={guessText}
                   onChange={(e) => setGuessText(e.target.value)}
                   placeholder="למשל: מילים שמתחילות באות א / שמות של צבעים..."
-                  className="w-full p-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                  className="w-full p-3 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
                 />
 
                 {guessFeedback && (

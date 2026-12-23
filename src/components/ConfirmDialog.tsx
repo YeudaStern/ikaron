@@ -49,7 +49,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => !loading && onCancel()}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm overflow-y-auto flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ y: 36, opacity: 0, scale: 0.96 }}
