@@ -891,7 +891,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       saveLocalUsers(users);
-      localStorage.removeItem(LOCAL_SESSION_KEY);
+      localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
       setUser(null);
       return;
     }
@@ -930,7 +930,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    localStorage.removeItem(LOCAL_SESSION_KEY);
+    localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
     setUser(null);
   }, [user, isLocalMode]);
 
