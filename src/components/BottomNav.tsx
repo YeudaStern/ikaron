@@ -20,7 +20,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) 
   return (
     <nav
       aria-label="ניווט ראשי"
-      className="fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-stone-200/90 dark:border-stone-800/90 safe-bottom"
+      className="fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-stone-200/80 dark:border-white/10 safe-bottom"
     >
       <div className="max-w-lg mx-auto grid grid-cols-5 px-2 pt-2">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -33,7 +33,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) 
               onClick={() => onChangeTab(id)}
               className={`relative min-h-13 flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-colors ${
                 active
-                  ? 'text-orange-600 dark:text-orange-400'
+                  ? 'text-accent'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
@@ -41,7 +41,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) 
                 <motion.div
                   layoutId="ikaronNavPill"
                   transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  className="absolute inset-x-1.5 inset-y-1 rounded-2xl bg-orange-500/14 dark:bg-orange-500/18 border border-orange-500/25"
+                  className="absolute inset-x-1.5 inset-y-1 rounded-2xl bg-accent-soft border border-accent-soft"
                 />
               )}
               <motion.div

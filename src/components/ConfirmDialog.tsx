@@ -36,8 +36,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       btn: 'bg-amber-500 hover:bg-amber-400 text-stone-950',
     },
     primary: {
-      iconBg: 'bg-orange-500/15 text-orange-500',
-      btn: 'bg-orange-600 hover:bg-orange-500 text-white',
+      iconBg: 'bg-violet-500/15 text-violet-500',
+      btn: 'bg-violet-600 hover:bg-violet-500 text-white',
     },
   }[tone];
 

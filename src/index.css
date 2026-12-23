@@ -2,6 +2,24 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --accent: #7c6ae6;
+  --accent-soft: rgba(124, 106, 230, 0.14);
+  --canvas: #f7f5fc;
+  --card: #ffffff;
+  --blob-1: rgba(155, 135, 245, 0.16);
+  --blob-2: rgba(56, 189, 248, 0.12);
+}
+
+.dark {
+  --accent: #9b87f5;
+  --accent-soft: rgba(155, 135, 245, 0.16);
+  --canvas: #12101a;
+  --card: #1b1826;
+  --blob-1: rgba(155, 135, 245, 0.14);
+  --blob-2: rgba(94, 234, 212, 0.10);
+}
+
 @layer base {
   html {
     font-family: 'Heebo', 'Assistant', system-ui, -apple-system, sans-serif;
@@ -11,34 +29,55 @@
 
   body {
     overscroll-behavior-y: none;
-    background-color: #f6f1e7;
+    background-color: var(--canvas);
     color: #1c1917;
   }
 
   .dark body {
-    background-color: #0c0b09;
-    color: #f7f3eb;
+    background-color: var(--canvas);
+    color: #f4f2f9;
   }
 }
 
-/* Tactile Indie Studio Card Surface (Editorial Paper / Volcanic Obsidian) */
+/* Dynamic Theme Accent Utilities */
+.bg-accent {
+  background-color: var(--accent);
+}
+.text-accent {
+  color: var(--accent);
+}
+.bg-accent-soft {
+  background-color: var(--accent-soft);
+}
+.border-accent {
+  border-color: var(--accent);
+}
+.border-accent-soft {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Soft Tactile Studio Card Surface */
 .glass-card {
-  @apply bg-[#fffdf8]/95 dark:bg-[#171512]/90 backdrop-blur-xl border border-stone-200/90 dark:border-stone-800/90 shadow-[0_4px_0_0_rgba(28,25,23,0.06)] dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.65)];
+  background-color: color-mix(in srgb, var(--card) 94%, transparent);
+  @apply backdrop-blur-xl border border-stone-200/80 dark:border-white/10 shadow-[0_4px_16px_-4px_rgba(28,25,23,0.07)] dark:shadow-[0_8px_28px_-8px_rgba(0,0,0,0.6)];
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
 }
 
 .glass-panel {
-  @apply bg-[#fffdf8]/95 dark:bg-[#141210]/95 backdrop-blur-2xl border border-stone-200/90 dark:border-stone-800/90;
+  background-color: color-mix(in srgb, var(--card) 96%, transparent);
+  @apply backdrop-blur-2xl border border-stone-200/85 dark:border-white/10;
 }
 
-/* Subtle tactile dot-matrix studio canvas */
+/* Subtle dot-matrix studio canvas */
 .studio-canvas {
-  background-image: radial-gradient(rgba(28, 25, 23, 0.06) 1px, transparent 1px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(rgba(124, 106, 230, 0.08) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 .dark .studio-canvas {
-  background-image: radial-gradient(rgba(255, 245, 230, 0.045) 1px, transparent 1px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(rgba(196, 181, 253, 0.06) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -82,8 +121,8 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  animation: kinetic-sheen 4.8s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: kinetic-sheen 5s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -122,9 +161,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(249, 115, 22, 0.35);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(249, 115, 22, 0.6);
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
 }

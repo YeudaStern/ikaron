@@ -249,10 +249,34 @@ export async function createCustomPuzzle(params: {
   if (secretRule.length < 4 || secretRule.length > 160) {
     throw new Error('יש להזין כלל ברור באורך 4 עד 160 תווים.');
   }
+  // Gentle, non-rigid validation: ensure Hebrew text, non-gibberish, and non-contradictory examples
+  const hebrewLettersInRule = (secretRule.match(/[\u0590-\u05FF]/g) || []).length;
+  if (hebrewLettersInRule < 3) {
+    throw new Error('הכלל חייב להכיל תיאור ברור בעברית (לפחות 3 אותיות עבריות).');
+  }
+  if (/^(.)\1{3,}$/.test(secretRule.replace(/\s+/g, ''))) {
+    throw new Error('נראה שהכלל אינו תקין. נסחו בקצרה את הכלל של החידה.');
+  }
+
   const validExamples = params.validExamples.map((s) => s.trim()) as [string, string, string];
   const invalidExamples = params.invalidExamples.map((s) => s.trim()) as [string, string, string];
   if (validExamples.some((w) => w.length < 1) || invalidExamples.some((w) => w.length < 1)) {
     throw new Error('יש למלא 3 דוגמאות מתאימות ו-3 דוגמאות שאינן מתאימות.');
+  }
+  const hasHebrew = (w: string) => /[\u0590-\u05FF]/.test(w);
+  if (!validExamples.every(hasHebrew) || !invalidExamples.every(hasHebrew)) {
+    throw new Error('כל הדוגמאות חייבות להיות מילים בעברית.');
+  }
+  const norm = (w: string) => w.replace(/\s+/g, ' ').toLowerCase();
+  const validSet = new Set(validExamples.map(norm));
+  const invalidSet = new Set(invalidExamples.map(norm));
+  if (validSet.size < 3 || invalidSet.size < 3) {
+    throw new Error('יש להזין 3 דוגמאות שונות זו מזו בכל קבוצה (ללא כפילויות).');
+  }
+  for (const w of validSet) {
+    if (invalidSet.has(w)) {
+      throw new Error(`המילה "${w}" מופיעה גם כמתאימה וגם כלא מתאימה. תקנו ונסו שוב.`);
+    }
   }
   const hints: [string, string, string] = [
     params.hints[0].trim() || 'התבוננו היטב בדוגמאות המתאימות והשוו ביניהן.',

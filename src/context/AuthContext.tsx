@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -13,7 +14,7 @@ import {
   updatePassword as fbUpdatePassword,
   updateProfile as fbUpdateProfile,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../services/firebase';
 import {
   executeCoinTransfer,
@@ -52,6 +53,7 @@ interface AuthContextValue {
   loginWithGoogle: () => Promise<void>;
   loginAsDemo: () => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateUserProfile: (
     patch: Partial<Pick<UserProfile, 'displayName' | 'avatar' | 'theme' | 'soundEnabled' | 'reduceMotion'>>
@@ -271,7 +273,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (db) {
         try {
-          await setDoc(doc(db, 'users', updated.uid), updated, { merge: true });
+          const cleanPayload = Object.fromEntries(
+            Object.entries(updated).filter(([, v]) => v !== undefined)
+          );
+          await setDoc(doc(db, 'users', updated.uid), cleanPayload, { merge: true });
           if (updated.transferCode) {
             await setDoc(
               doc(db, 'transferCodes', updated.transferCode.toUpperCase()),
@@ -518,6 +523,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
     };
     sessionStorage.setItem(PENDING_CODE_KEY, JSON.stringify(pending));
+
+    if (!user.email || !user.email.includes('@')) {
+      return {
+        sentViaEmail: false,
+        demoCode: code,
+        emailError: 'לא מוגדרת כתובת אימייל בחשבון. הזינו ושמרו אימייל למעלה ונסו שוב.',
+      };
+    }
 
     let emailError: string | undefined;
     try {
@@ -835,15 +848,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         completedAt: Date.now(),
       };
       const newStreak = user.currentStreak + 1;
+      const nextCompleted = {
+        ...user.completedLevels,
+        [params.levelId]: nextRecord,
+      };
+      // Advance currentLevel by at most +1 per write to satisfy Firestore security rules
+      const nextCurrentLevel =
+        params.levelId === user.currentLevel || Boolean(nextCompleted[user.currentLevel])
+          ? user.currentLevel + 1
+          : user.currentLevel;
+
       await persistProfile({
         ...user,
-        coins: user.coins + params.coinsEarned,
-        gems: user.gems + params.gemsEarned,
-        currentLevel: Math.max(user.currentLevel, params.levelId + 1),
-        completedLevels: {
-          ...user.completedLevels,
-          [params.levelId]: nextRecord,
-        },
+        coins: Math.round(user.coins + params.coinsEarned),
+        gems: Math.round(user.gems + params.gemsEarned),
+        currentLevel: nextCurrentLevel,
+        completedLevels: nextCompleted,
         dailyQuestsDate: today,
         dailySolvedCount: (sameDay ? user.dailySolvedCount ?? 0 : 0) + 1,
         dailySharedCount: sameDay ? user.dailySharedCount ?? 0 : 0,
@@ -859,6 +879,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [user, persistProfile]
   );
+
+  const deleteAccount = useCallback(async () => {
+    if (!user) return;
+    const isDemoUser = user.uid.startsWith('local_');
+    if (isLocalMode || isDemoUser) {
+      const users = loadLocalUsers();
+      for (const key of Object.keys(users)) {
+        if (users[key].profile.uid === user.uid) {
+          delete users[key];
+        }
+      }
+      saveLocalUsers(users);
+      localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
+      setUser(null);
+      return;
+    }
+
+    if (db) {
+      // Delete user's published custom puzzles
+      try {
+        const puzSnap = await getDocs(
+          query(collection(db, 'customPuzzles'), where('creatorUid', '==', user.uid))
+        );
+        await Promise.all(puzSnap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+      } catch {
+        // ignore if none or offline
+      }
+      // Write permanent tombstone so this UID cannot recreate a profile or reset daily limits
+      await setDoc(doc(db, 'deletedAccounts', user.uid), { deletedAt: Date.now() }).catch(() => {});
+      // Delete leaderboard, transferCode, and user profile docs
+      await deleteDoc(doc(db, 'leaderboard', user.uid)).catch(() => {});
+      if (user.transferCode) {
+        await deleteDoc(doc(db, 'transferCodes', user.transferCode.toUpperCase())).catch(() => {});
+      }
+      await deleteDoc(doc(db, 'users', user.uid)).catch(() => {});
+    }
+
+    if (auth?.currentUser) {
+      try {
+        await deleteUser(auth.currentUser);
+      } catch (err) {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/requires-recent-login') {
+          await signOut(auth).catch(() => {});
+          setUser(null);
+          throw new Error('הנתונים נמחקו. כדי להשלים את מחיקת חשבון ההתחברות, יש להתחבר מחדש וללחוץ שוב על מחיקת חשבון.');
+        }
+        throw new Error(mapFirebaseError(err));
+      }
+    }
+
+    localStorage.removeItem(LOCAL_ACTIVE_UID_KEY);
+    setUser(null);
+  }, [user, isLocalMode]);
 
   const recordGameLoss = useCallback(
     async (params: {
@@ -907,6 +981,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogle,
         loginAsDemo,
         logout,
+        deleteAccount,
         resetPassword,
         updateUserProfile,
         updateUserEmail,

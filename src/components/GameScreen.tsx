@@ -529,7 +529,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
           <div className="text-center flex-1 min-w-0">
             <div className="flex items-center justify-center gap-1.5">
-              <span className="text-base font-black text-orange-500">שלב {level.id}</span>
+              <span className="text-base font-black text-violet-500">שלב {level.id}</span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${cfg.badge}`}>
                 {cfg.label}
               </span>
@@ -602,7 +602,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </button>
           </div>
           {phase !== 'briefing' && (
-            <span className={turnsLeft <= 2 ? 'text-rose-500 animate-pulse' : 'text-orange-500'}>
+            <span className={turnsLeft <= 2 ? 'text-rose-500 animate-pulse' : 'text-violet-500'}>
               תורות שנותרו: {turnsLeft} / {maxTurnCap}
             </span>
           )}
@@ -666,7 +666,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </div>
             <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
               <div className="text-stone-500 text-[10px]">ניסיונות</div>
-              <div className="font-black text-orange-500 text-sm mt-0.5">{cfg.maxTurns}</div>
+              <div className="font-black text-violet-500 text-sm mt-0.5">{cfg.maxTurns}</div>
             </div>
           </div>
 
@@ -698,9 +698,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                       }}
                       className={`min-h-10 rounded-xl text-xs font-black transition-all ${
                         active
-                          ? 'bg-orange-500 text-white shadow'
+                          ? 'bg-violet-500 text-white shadow'
                           : canAfford
-                          ? 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:border-orange-500/50'
+                          ? 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:border-violet-500/50'
                           : 'bg-stone-200/60 dark:bg-stone-800/40 text-stone-400 opacity-50 cursor-not-allowed'
                       }`}
                     >
@@ -954,8 +954,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               הפסד הימור כפול: -{betLostCoins} 🪙
             </div>
           )}
-          <div className="p-4 rounded-2xl bg-orange-500/15 border border-orange-500/30">
-            <div className="text-[11px] font-bold text-orange-500 mb-1">הכלל הנסתר היה:</div>
+          <div className="p-4 rounded-2xl bg-violet-500/15 border border-violet-500/30">
+            <div className="text-[11px] font-bold text-violet-500 mb-1">הכלל הנסתר היה:</div>
             <div className="font-black text-base">{level.secretRule}</div>
             <div className="text-xs text-stone-500 dark:text-stone-400 mt-2">
               דוגמאות: {level.validExamples.join(' · ')}
@@ -968,7 +968,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <button
               type="button"
               onClick={handleRestartWithoutRefund}
-              className="flex-1 min-h-12 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-12 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-4 h-4" />
               שחק שוב חינם
@@ -995,7 +995,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               className="w-full min-h-10 flex items-center justify-between text-xs font-bold text-stone-600 dark:text-stone-300"
             >
               <span className="flex items-center gap-1.5">
-                <NotebookPen className="w-4 h-4 text-orange-500" />
+                <NotebookPen className="w-4 h-4 text-violet-500" />
                 טיוטת חשיבה {scratchpadText ? `(${scratchpadText.slice(0, 18)}...)` : ''}
               </span>
               {scratchpadOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1013,7 +1013,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     value={scratchpadText}
                     onChange={(e) => setScratchpadText(e.target.value)}
                     placeholder="רשמו כאן השערות קצרות תוך כדי משחק..."
-                    className="w-full mt-1 mb-1.5 px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full mt-1 mb-1.5 px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500"
                   />
                 </motion.div>
               )}
@@ -1032,7 +1032,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 }}
                 className={`min-h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                   inputType === 'word'
-                    ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                    ? 'bg-white dark:bg-stone-900 text-violet-600 dark:text-violet-400 shadow-sm'
                     : 'text-stone-600 dark:text-stone-400'
                 }`}
               >
@@ -1071,12 +1071,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     ? 'הקלידו מילה בעברית (למשל: אבטיח)...'
                     : 'שאלו שאלת כן/לא (למשל: האם קשור לאורך?)'
                 }
-                className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800/90 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800/90 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
               />
               <button
                 type="submit"
                 disabled={loadingAI}
-                className="tap-target px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold shadow-md disabled:opacity-50 flex items-center justify-center"
+                className="tap-target px-4 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-md disabled:opacity-50 flex items-center justify-center"
                 aria-label="שלח"
               >
                 {loadingAI ? <LoadingSpinner inline size="sm" /> : <Send className="w-4 h-4 rotate-180" />}
@@ -1093,7 +1093,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   sfx.click(soundOn);
                   setShowHeatModal(true);
                 }}
-                className="min-h-12 px-2 rounded-2xl bg-orange-500/12 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/30 text-[11px] font-bold flex flex-col items-center justify-center"
+                className="min-h-12 px-2 rounded-2xl bg-violet-500/12 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 border border-violet-500/30 text-[11px] font-bold flex flex-col items-center justify-center"
               >
                 <span className="flex items-center gap-1">
                   <Thermometer className="w-3.5 h-3.5" /> מצב חום
@@ -1205,7 +1205,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               className="w-full max-w-md glass-panel rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto sm:my-0"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-11 h-11 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
+                <div className="w-11 h-11 rounded-2xl bg-violet-500/15 text-violet-500 flex items-center justify-center">
                   <Thermometer className="w-6 h-6" />
                 </div>
                 <div>
@@ -1222,21 +1222,21 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   value={heatInput}
                   onChange={(e) => setHeatInput(e.target.value)}
                   placeholder="הזינו השערה לבדיקת קרבה..."
-                  className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
                 />
 
                 {heatResult && (
                   <div className="p-4 rounded-2xl bg-stone-100 dark:bg-stone-800/90 space-y-2.5">
                     <div className="flex items-center justify-between text-sm font-black">
                       <span>{heatResult.temperatureLabel}</span>
-                      <span className="text-orange-500">{heatResult.heatScore}%</span>
+                      <span className="text-violet-500">{heatResult.heatScore}%</span>
                     </div>
                     <div className="w-full h-3.5 rounded-full bg-stone-200 dark:bg-stone-700 overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${heatResult.heatScore}%` }}
                         transition={{ type: 'spring', stiffness: 120, damping: 16 }}
-                        className="h-full rounded-full bg-gradient-to-l from-rose-500 via-orange-500 to-sky-400"
+                        className="h-full rounded-full bg-gradient-to-l from-rose-500 via-violet-500 to-sky-400"
                       />
                     </div>
                     <p className="text-xs text-stone-600 dark:text-stone-300 font-semibold">
@@ -1249,7 +1249,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   <button
                     type="submit"
                     disabled={checkingHeat || !heatInput.trim()}
-                    className="flex-1 min-h-12 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-black text-sm disabled:opacity-50 flex items-center justify-center"
+                    className="flex-1 min-h-12 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-black text-sm disabled:opacity-50 flex items-center justify-center"
                   >
                     {checkingHeat ? (
                       <LoadingSpinner inline size="sm" label="מודד חום..." />

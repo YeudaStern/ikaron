@@ -78,14 +78,14 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center p-4 safe-top safe-bottom bg-gradient-to-b from-stone-100 via-orange-50/40 to-stone-100 dark:from-stone-950 dark:via-orange-950/30 dark:to-stone-950">
+    <div className="min-h-dvh flex flex-col items-center justify-center p-4 safe-top safe-bottom bg-gradient-to-b from-stone-100 via-violet-50/40 to-stone-100 dark:from-stone-950 dark:via-violet-950/30 dark:to-stone-950">
       <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-orange-500 via-amber-500 to-cyan-500 shadow-xl shadow-orange-500/30 mb-3">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-violet-500 via-amber-500 to-cyan-500 shadow-xl shadow-violet-500/30 mb-3">
             <Sparkles className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-l from-orange-500 via-amber-500 to-cyan-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-l from-violet-500 via-amber-500 to-cyan-500 bg-clip-text text-transparent">
             עיקרון
           </h1>
           <p className="text-stone-600 dark:text-stone-400 mt-1 text-sm">
@@ -147,7 +147,7 @@ export const AuthScreen: React.FC = () => {
                   }}
                   className={`min-h-11 text-sm font-bold rounded-xl transition-all ${
                     mode === 'login'
-                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                      ? 'bg-white dark:bg-stone-900 text-violet-600 dark:text-violet-400 shadow-sm'
                       : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
@@ -162,7 +162,7 @@ export const AuthScreen: React.FC = () => {
                   }}
                   className={`min-h-11 text-sm font-bold rounded-xl transition-all ${
                     mode === 'signup'
-                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                      ? 'bg-white dark:bg-stone-900 text-violet-600 dark:text-violet-400 shadow-sm'
                       : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
@@ -175,7 +175,7 @@ export const AuthScreen: React.FC = () => {
           {mode === 'reset' && (
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-orange-500" />
+                <KeyRound className="w-5 h-5 text-violet-500" />
                 איפוס סיסמה
               </h2>
               <button
@@ -185,7 +185,7 @@ export const AuthScreen: React.FC = () => {
                   setError(null);
                   setInfo(null);
                 }}
-                className="text-xs font-semibold text-orange-500 hover:underline"
+                className="text-xs font-semibold text-violet-500 hover:underline"
               >
                 חזרה להתחברות
               </button>
@@ -233,7 +233,7 @@ export const AuthScreen: React.FC = () => {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="למשל: דניאל"
-                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-violet-500 text-sm"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export const AuthScreen: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm text-left"
+                  className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-violet-500 text-sm text-left"
                 />
               </div>
             </div>
@@ -271,7 +271,7 @@ export const AuthScreen: React.FC = () => {
                         setError(null);
                         setInfo(null);
                       }}
-                      className="text-xs text-orange-500 hover:underline font-medium"
+                      className="text-xs text-violet-500 hover:underline font-medium"
                     >
                       שכחתי סיסמה
                     </button>
@@ -287,7 +287,7 @@ export const AuthScreen: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="לפחות 6 תווים"
-                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm text-left"
+                    className="w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-violet-500 text-sm text-left"
                   />
                 </div>
               </div>
@@ -312,7 +312,7 @@ export const AuthScreen: React.FC = () => {
                     className={`w-full min-h-12 pr-10 pl-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 border text-sm text-left focus:outline-none focus:ring-2 ${
                       confirmPassword && confirmPassword !== password
                         ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-stone-200 dark:border-stone-700 focus:ring-orange-500'
+                        : 'border-stone-200 dark:border-stone-700 focus:ring-violet-500'
                     }`}
                   />
                 </div>
@@ -325,7 +325,7 @@ export const AuthScreen: React.FC = () => {
             <button
               type="submit"
               disabled={submitting || googleLoading}
-              className="w-full min-h-12 py-3.5 rounded-2xl bg-gradient-to-l from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-sm shadow-lg shadow-orange-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full min-h-12 py-3.5 rounded-2xl bg-gradient-to-l from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white font-bold text-sm shadow-lg shadow-violet-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {submitting ? (
                 <LoadingSpinner inline size="sm" label="מתחבר..." />

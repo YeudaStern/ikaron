@@ -230,15 +230,17 @@ const AppShell: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion={user.reduceMotion ? 'always' : 'user'}>
-      <div className="relative min-h-dvh overflow-x-hidden studio-canvas bg-[#f6f1e7] dark:bg-[#0c0b09] text-stone-900 dark:text-[#f7f3eb] transition-colors">
-        {/* Kinetic Ambient Studio Blobs (Tangerine + Teal, zero AI purple) */}
+      <div className="relative min-h-dvh overflow-x-hidden studio-canvas text-stone-900 dark:text-[#f4f2f9] transition-colors">
+        {/* Kinetic Ambient Studio Blobs (Dynamic per selected theme) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed -top-28 -right-24 w-72 h-72 rounded-full bg-orange-500/14 dark:bg-orange-500/12 blur-3xl animate-drift"
+          style={{ backgroundColor: 'var(--blob-1)' }}
+          className="pointer-events-none fixed -top-28 -right-24 w-72 h-72 rounded-full blur-3xl animate-drift"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed bottom-20 -left-28 w-80 h-80 rounded-full bg-teal-500/14 dark:bg-teal-500/10 blur-3xl animate-drift-reverse"
+          style={{ backgroundColor: 'var(--blob-2)' }}
+          className="pointer-events-none fixed bottom-20 -left-28 w-80 h-80 rounded-full blur-3xl animate-drift-reverse"
         />
 
         {isOffline && (
@@ -306,7 +308,10 @@ const AppShell: React.FC = () => {
                   />
                 )}
                 {activeTab === 'levels' && (
-                  <LevelsScreen onSelectLevel={(id) => navigateTo('levels', id)} />
+                  <LevelsScreen
+                    onSelectLevel={(id) => navigateTo('levels', id)}
+                    onPlayCustomPuzzle={openCustomPuzzle}
+                  />
                 )}
                 {activeTab === 'community' && (
                   <CommunityBankScreen onPlayCustomPuzzle={openCustomPuzzle} />

@@ -38,8 +38,8 @@ rules_version = '2';
 //   - totalPuzzlesCreated: int (optional, 0..10000, monotonic; omitted on create)
 //   - totalSharesRewarded: int (optional, 0..10000, monotonic; omitted on create)
 //   - claimedReferralCodes: list<string> (optional, size <= 20, each 1..32 chars, monotonic size; omitted on create)
-//   - currentLevel: number (required, 1..500; initial 1 on create)
-//   - completedLevels: map (required, size <= 500; empty on create)
+//   - currentLevel: number (required, 1..5000; initial 1 on create)
+//   - completedLevels: map (required, size <= 2500; empty on create)
 //   - totalWins: number (required, 0..1000000; initial 0 on create)
 //   - totalLosses: number (required, 0..1000000; initial 0 on create)
 //   - hintsUsed: number (required, 0..1000000; initial 0 on create)
@@ -51,6 +51,11 @@ rules_version = '2';
 //   - createdAt: number (required, immutable, > 0)
 //   - updatedAt: number (required, > 0)
 //
+// Collection: deletedAccounts
+// Document ID: {userId} (Firebase Auth UID; permanent non-deletable tombstone)
+// Fields:
+//   - deletedAt: int (required, immutable, >= 0, epoch millis)
+//
 // Collection: leaderboard
 // Document ID: {userId} (Firebase Auth UID)
 // Fields (PII-free community leaderboard):
@@ -60,7 +65,7 @@ rules_version = '2';
 //   - generosityPoints: int (required, 0..100000000)
 //   - totalWins: int (required, 0..1000000)
 //   - bestStreak: int (required, 0..1000000)
-//   - currentLevel: int (required, 1..500)
+//   - currentLevel: int (required, 1..5000)
 //   - updatedAt: int (required, recent millis within +/- 120s)
 //
 // Collection: dailyChallenges/{dateKey}/entries
@@ -129,7 +134,7 @@ rules_version = '2';
 // Fields:
 //   - code: string (required, immutable, == roomCode, 4..16 chars, ^[A-Z0-9]+$)
 //   - status: string (required, 'waiting' | 'playing' | 'pending_outcome' | 'finished')
-//   - levelId: int (required, immutable, 1..500)
+//   - levelId: int (required, immutable, 1..5000)
 //   - secretRule: string (optional legacy field, immutable, 1..500 chars; disallowed on create)
 //   - validExamples: list<string> (required, immutable, 1..5 items, each 1..200 chars)
 //   - invalidExamples: list<string> (required, immutable, 1..5 items, each 1..200 chars)
@@ -153,7 +158,8 @@ rules_version = '2';
 //
 // users/{userId}:
 //   - get, list: owner only (isOwner(userId)) — prevents cross-user email PII leaks.
-//   - create:    owner only (uid == userId, safe initial balances & stats).
+//   - create:    owner only (uid == userId, safe initial balances & stats, and no tombstone
+//                at deletedAccounts/{userId} — prevents delete/recreate reset loops).
 //   - update:    (1) owner (immutable: uid, transferCode, createdAt; bounded single-write
 //                    coins <= +2700, gems <= +10, level <= +1, monotonic dailyTransferDate,
 //                    UTC dailyTransferDay cap, non-decreasing same-day dailyTransferredAmount;
@@ -168,12 +174,22 @@ rules_version = '2';
 //                    (mutable: coins [+10..+500], updatedAt only; verified via get/getAfter
 //                    debit on sender's own users/{auth.uid} doc, bound to 1 recipient via
 //                    lastTransferTargetUid/lastTransferAmount/updatedAt and exact daily cap).
-//   - delete:    denied (prevents resetting dailyClaimDay / dailyTransferDay via self-delete + recreate).
+//   - delete:    owner only (isOwner(userId)) AND requires an existing permanent tombstone at
+//                deletedAccounts/{userId} — supports Delete Account flow without allowing
+//                delete/recreate lifecycle bypasses.
+//
+// deletedAccounts/{userId}:
+//   - get:       owner only (isOwner(userId)).
+//   - list:      denied (prevents enumeration of deleted UIDs).
+//   - create:    owner only (isOwner(userId)), once per UID (!exists), with only
+//                { deletedAt: int >= 0 }.
+//   - update:    denied (immutable permanent tombstone).
+//   - delete:    denied (permanent tombstone; prevents users/{userId} recreation).
 //
 // leaderboard/{userId}:
 //   - get, list: any signed-in user (zero PII; supports orderBy generosityPoints / totalWins).
 //   - create, update: owner only (isOwner(userId), uid == userId, valid schema & recent updatedAt).
-//   - delete:    denied.
+//   - delete:    owner only (isOwner(userId)) — supports Delete Account flow.
 //
 // dailyChallenges/{dateKey}/entries/{userId}:
 //   - get, list: any signed-in user (zero PII).
@@ -440,8 +456,8 @@ service cloud.firestore {
           || (data.totalSharesRewarded is int && data.totalSharesRewarded >= 0 && data.totalSharesRewarded <= 10000))
         && (!('claimedReferralCodes' in data)
           || isValidReferralCodeList(data.claimedReferralCodes))
-        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 500
-        && data.completedLevels is map && data.completedLevels.size() <= 500
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 5000
+        && data.completedLevels is map && data.completedLevels.size() <= 2500
         && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
         && data.totalLosses is int && data.totalLosses >= 0 && data.totalLosses <= 1000000
         && data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 1000000
@@ -1131,7 +1147,7 @@ service cloud.firestore {
         ])
         && data.code is string && data.code == roomCode && data.code.size() >= 4 && data.code.size() <= 16 && data.code.matches("^[A-Z0-9]+$")
         && data.status in ['waiting', 'playing', 'pending_outcome', 'finished']
-        && data.levelId is int && data.levelId >= 1 && data.levelId <= 500
+        && data.levelId is int && data.levelId >= 1 && data.levelId <= 5000
         && (!('secretRule' in data) || (data.secretRule is string && data.secretRule.size() >= 1 && data.secretRule.size() <= 500))
         && isValidExampleList(data.validExamples)
         && isValidExampleList(data.invalidExamples)
@@ -1382,7 +1398,7 @@ service cloud.firestore {
         && data.generosityPoints is int && data.generosityPoints >= 0 && data.generosityPoints <= 100000000
         && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
         && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 1000000
-        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 500
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 5000
         && isRecentMillis(data.updatedAt);
     }
 
@@ -1438,12 +1454,24 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------------
+    // Domain Validators: deletedAccounts (permanent per-UID tombstone)
+    // ------------------------------------------------------------------------
+
+    function isValidDeletedAccount(data) {
+      return data.keys().hasAll(['deletedAt'])
+        && data.keys().hasOnly(['deletedAt'])
+        && data.deletedAt is int
+        && data.deletedAt >= 0;
+    }
+
+    // ------------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------------
 
     match /users/{userId} {
       allow get, list: if isOwner(userId);
       allow create: if isOwner(userId)
+        && !exists(/databases/$(database)/documents/deletedAccounts/$(userId))
         && isValidUser(request.resource.data, userId)
         && isValidInitialUser(request.resource.data);
       allow update: if isAuthenticated()
@@ -1453,6 +1481,17 @@ service cloud.firestore {
             && isRecentMillis(request.resource.data.updatedAt)
             && isValidOwnerUserUpdate())
           || isValidIncomingTransfer(userId));
+      allow delete: if isOwner(userId)
+        && exists(/databases/$(database)/documents/deletedAccounts/$(userId));
+    }
+
+    match /deletedAccounts/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && !exists(/databases/$(database)/documents/deletedAccounts/$(userId))
+        && isValidDeletedAccount(request.resource.data);
+      allow update: if false;
       allow delete: if false;
     }
 
@@ -1469,7 +1508,7 @@ service cloud.firestore {
         && isValidLeaderboardEntry(request.resource.data)
         && exists(/databases/$(database)/documents/users/$(userId))
         && matchesUserLeaderboardStats(userId);
-      allow delete: if false;
+      allow delete: if isOwner(userId);
     }
 
     match /dailyChallenges/{dateKey}/entries/{userId} {

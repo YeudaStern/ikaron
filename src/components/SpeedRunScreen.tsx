@@ -271,13 +271,13 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
             </div>
             <div className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800/80">
               <div className="text-stone-500 text-[10px]">שיא שבועי</div>
-              <div className="font-black text-orange-500 text-sm mt-0.5">{weeklyBest.bestScore}</div>
+              <div className="font-black text-violet-500 text-sm mt-0.5">{weeklyBest.bestScore}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={startRun}
-            className="w-full min-h-13 rounded-2xl bg-gradient-to-l from-orange-500 via-amber-500 to-rose-600 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2"
+            className="w-full min-h-13 rounded-2xl bg-gradient-to-l from-violet-500 via-amber-500 to-rose-600 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-white" />
             התחל ריצת מהירות!
@@ -312,11 +312,11 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
           {/* Examples */}
           <div className="glass-card rounded-3xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-orange-500">דוגמאות לכלל הנוכחי</span>
+              <span className="text-xs font-black text-violet-500">דוגמאות לכלל הנוכחי</span>
               <button
                 type="button"
                 onClick={handleSkipCurrent}
-                className="text-[11px] font-bold text-stone-500 hover:text-orange-500 flex items-center gap-1"
+                className="text-[11px] font-bold text-stone-500 hover:text-violet-500 flex items-center gap-1"
               >
                 <SkipForward className="w-3.5 h-3.5" />
                 דלג כלל
@@ -368,12 +368,12 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
                 value={wordInput}
                 onChange={(e) => setWordInput(e.target.value)}
                 placeholder="הקלידו מילה לבדיקה..."
-                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
               />
               <button
                 type="submit"
                 disabled={busy || !wordInput.trim()}
-                className="min-h-11 px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs flex items-center gap-1 disabled:opacity-50"
+                className="min-h-11 px-4 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-1 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 בדוק
@@ -405,7 +405,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="rounded-3xl p-6 bg-gradient-to-bl from-amber-500 via-orange-600 to-rose-600 text-white text-center space-y-4 shadow-xl"
+          className="rounded-3xl p-6 bg-gradient-to-bl from-amber-500 via-violet-600 to-rose-600 text-white text-center space-y-4 shadow-xl"
         >
           <Trophy className="w-12 h-12 text-amber-200 mx-auto" />
           <div>
@@ -423,7 +423,7 @@ export const SpeedRunScreen: React.FC<SpeedRunScreenProps> = ({ onBack }) => {
             <button
               type="button"
               onClick={startRun}
-              className="flex-1 min-h-12 rounded-2xl bg-white text-orange-700 font-black text-sm shadow"
+              className="flex-1 min-h-12 rounded-2xl bg-white text-violet-700 font-black text-sm shadow"
             >
               שחק שוב!
             </button>
