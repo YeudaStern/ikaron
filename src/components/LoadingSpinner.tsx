@@ -36,7 +36,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, duration: 1.1, ease: 'linear' }}
-          className={`${ringSizes[size]} rounded-full border-orange-500/20 border-t-orange-500 border-r-amber-500`}
+          className={`${ringSizes[size]} rounded-full border-violet-500/20 border-t-violet-500 border-r-amber-500`}
         />
         {size === 'lg' && (
           <motion.div
@@ -44,7 +44,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
             transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
             className="absolute"
           >
-            <Sparkles className="w-5 h-5 text-orange-400" />
+            <Sparkles className="w-5 h-5 text-violet-400" />
           </motion.div>
         )}
       </div>

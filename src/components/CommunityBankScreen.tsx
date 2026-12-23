@@ -371,7 +371,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
           }}
           className={`min-h-11 rounded-xl text-[11px] font-black transition-all flex flex-col items-center justify-center gap-0.5 ${
             subTab === 'donate'
-              ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow'
+              ? 'bg-white dark:bg-stone-900 text-violet-600 dark:text-violet-400 shadow'
               : 'text-stone-600 dark:text-stone-400'
           }`}
         >
@@ -423,7 +423,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setSubTab('donate')}
-                className="mt-2 px-4 py-2.5 rounded-2xl bg-orange-500 text-white text-xs font-black"
+                className="mt-2 px-4 py-2.5 rounded-2xl bg-violet-500 text-white text-xs font-black"
               >
                 תרום עכשיו
               </button>
@@ -462,7 +462,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   </div>
 
                   {isOwn ? (
-                    <span className="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-500">
+                    <span className="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-violet-500/15 text-violet-500">
                       התרומה שלך
                     </span>
                   ) : (
@@ -473,7 +473,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                       className={`shrink-0 min-h-11 px-3.5 rounded-2xl text-xs font-black transition-all active:scale-95 disabled:opacity-50 ${
                         claimable > 0
                           ? isCoins
-                            ? 'bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow'
+                            ? 'bg-gradient-to-l from-amber-500 to-violet-500 text-white shadow'
                             : 'bg-gradient-to-l from-rose-500 to-amber-600 text-white shadow'
                           : 'bg-stone-200 dark:bg-stone-800 text-stone-500'
                       }`}
@@ -541,7 +541,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   }}
                   className={`min-h-11 rounded-2xl border text-xs font-black transition-all ${
                     parsedAmount === preset
-                      ? 'border-orange-500 bg-orange-500/15 text-orange-500'
+                      ? 'border-violet-500 bg-violet-500/15 text-violet-500'
                       : 'border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/50'
                   }`}
                 >
@@ -556,7 +556,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="כמות מותאמת אישית..."
-              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
           </div>
 
@@ -569,13 +569,13 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="לדוגמה: בהצלחה בשלבים הקשים! 🧠"
-              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
           </div>
 
           {/* Smart Reward Preview */}
-          <div className="p-4 rounded-2xl bg-gradient-to-l from-orange-500/10 via-emerald-500/10 to-amber-500/10 border border-orange-500/25 space-y-1.5">
-            <div className="text-xs font-black flex items-center gap-1.5 text-orange-600 dark:text-orange-300">
+          <div className="p-4 rounded-2xl bg-gradient-to-l from-violet-500/10 via-emerald-500/10 to-amber-500/10 border border-violet-500/25 space-y-1.5">
+            <div className="text-xs font-black flex items-center gap-1.5 text-violet-600 dark:text-violet-300">
               <TrendingUp className="w-4 h-4" />
               התגמול החכם שתקבלו מיד על התרומה:
             </div>
@@ -731,7 +731,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                 <button
                   type="submit"
                   disabled={creatingPuzzle}
-                  className="w-full min-h-12 rounded-2xl bg-gradient-to-l from-amber-600 to-orange-600 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full min-h-12 rounded-2xl bg-gradient-to-l from-amber-600 to-violet-600 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {creatingPuzzle ? (
                     <LoadingSpinner inline size="sm" label="מפרסם..." />
@@ -812,7 +812,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                           sfx.click(soundOn);
                           onPlayCustomPuzzle?.(puz);
                         }}
-                        className="min-h-10 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1"
+                        className="min-h-10 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black flex items-center gap-1"
                       >
                         <Play className="w-3.5 h-3.5 fill-white" />
                         שחק
@@ -832,7 +832,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                           text: `מזל טוב! חידתך הגיעה ל-${milestone.milestone} פותרים! קיבלת +${milestone.coins} 🪙${milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}!`,
                         });
                       }}
-                      className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
+                      className="w-full min-h-10 rounded-2xl bg-gradient-to-l from-amber-500 to-violet-500 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5 shadow"
                     >
                       <Sparkles className="w-4 h-4" />
                       בונוס יוצר ({milestone.milestone} פותרים!): אסוף +{milestone.coins} 🪙{milestone.gems > 0 ? ` +${milestone.gems} 💎` : ''}
@@ -871,7 +871,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
               }}
               className={`min-h-10 rounded-2xl text-xs font-black border transition-all ${
                 leaderboardMode === 'totalWins'
-                  ? 'border-orange-500 bg-orange-500/15 text-orange-500'
+                  ? 'border-violet-500 bg-violet-500/15 text-violet-500'
                   : 'border-stone-200 dark:border-stone-800 text-stone-500'
               }`}
             >
@@ -892,7 +892,7 @@ export const CommunityBankScreen: React.FC<CommunityBankScreenProps> = ({
                   <div
                     key={entry.uid}
                     className={`glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 ${
-                      isMe ? 'ring-2 ring-orange-500/50 border-orange-500/40' : ''
+                      isMe ? 'ring-2 ring-violet-500/50 border-violet-500/40' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">

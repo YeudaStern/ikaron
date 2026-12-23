@@ -51,9 +51,9 @@ export const PwaInstallBanner: React.FC = () => {
   };
 
   return (
-    <div className="glass-card rounded-3xl p-3.5 border border-orange-500/25 flex items-center justify-between gap-3">
+    <div className="glass-card rounded-3xl p-3.5 border border-violet-500/25 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-10 h-10 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-2xl bg-violet-500/15 text-violet-500 flex items-center justify-center shrink-0">
           <Smartphone className="w-5 h-5" />
         </div>
         <div className="min-w-0">
@@ -71,7 +71,7 @@ export const PwaInstallBanner: React.FC = () => {
           <button
             type="button"
             onClick={handleInstall}
-            className="min-h-9 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1"
+            className="min-h-9 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black flex items-center gap-1"
           >
             <Download className="w-3.5 h-3.5" />
             התקן

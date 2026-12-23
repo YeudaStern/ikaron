@@ -547,7 +547,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-black font-mono text-orange-500">#{openRoom.code}</span>
+                        <span className="text-xs font-black font-mono text-violet-500">#{openRoom.code}</span>
                         <span className="text-xs font-bold truncate">
                           {hostPlayer?.displayName || 'מארח'}
                         </span>
@@ -575,7 +575,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                       onClick={() => joinRoomByCode(openRoom.code)}
                       className={`shrink-0 min-h-10 px-3.5 rounded-xl text-xs font-black transition-all active:scale-95 disabled:opacity-50 ${
                         alreadyIn
-                          ? 'bg-orange-500 text-white'
+                          ? 'bg-violet-500 text-white'
                           : canJoinAsPlayer
                           ? 'bg-emerald-500 hover:bg-emerald-400 text-white shadow'
                           : spotsLeft === 0
@@ -640,7 +640,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                   }}
                   className={`min-h-12 rounded-2xl text-xs font-black border transition-all ${
                     maxPlayers === cnt
-                      ? 'border-orange-500 bg-orange-500/15 text-orange-500'
+                      ? 'border-violet-500 bg-violet-500/15 text-violet-500'
                       : 'border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/60'
                   }`}
                 >
@@ -676,7 +676,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
             type="button"
             disabled={busy}
             onClick={handleCreateRoom}
-            className="w-full min-h-13 py-3.5 rounded-2xl bg-gradient-to-l from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full min-h-13 py-3.5 rounded-2xl bg-gradient-to-l from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {busy ? (
               <LoadingSpinner inline size="sm" label="פותח חדר..." />
@@ -700,7 +700,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               placeholder="ABC12"
-              className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-center font-mono text-base font-black tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-center font-mono text-base font-black tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
             <button
               type="submit"
@@ -813,7 +813,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
       {room.status === 'waiting' && (
         <div className="glass-card rounded-3xl p-5 space-y-4 text-center">
           <div className="flex items-center justify-center gap-2 text-sm font-black">
-            <Users className="w-5 h-5 text-orange-500" />
+            <Users className="w-5 h-5 text-violet-500" />
             ממתינים לשחקנים ({room.players.length} / {room.maxPlayers})
           </div>
           <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -837,7 +837,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                 type="button"
                 disabled={room.players.length < 2}
                 onClick={handleHostManualStart}
-                className="w-full min-h-12 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-40"
+                className="w-full min-h-12 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-40"
               >
                 <Play className="w-4 h-4 fill-white" />
                 התחל משחק עכשיו ({room.players.length >= 2 ? 'מוכן!' : 'נדרשים 2 שחקנים לפחות'})
@@ -909,7 +909,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="rounded-3xl p-6 bg-gradient-to-bl from-orange-600 via-amber-600 to-rose-600 text-white text-center space-y-4 shadow-xl"
+          className="rounded-3xl p-6 bg-gradient-to-bl from-violet-600 via-amber-600 to-rose-600 text-white text-center space-y-4 shadow-xl"
         >
           <Trophy className="w-10 h-10 text-amber-300 mx-auto" />
           <h2 className="text-2xl font-black">המרוץ הסתיים!</h2>
@@ -940,7 +940,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
           <button
             type="button"
             onClick={handleLeave}
-            className="w-full min-h-12 rounded-2xl bg-white text-orange-700 font-black text-sm"
+            className="w-full min-h-12 rounded-2xl bg-white text-violet-700 font-black text-sm"
           >
             חזרה ללובי האונליין
           </button>
@@ -973,7 +973,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                 <span className="flex items-center gap-1 text-stone-500">
                   <Clock className="w-3.5 h-3.5" /> טיימר פעילות
                 </span>
-                <span className={secondsLeft <= 10 ? 'text-rose-500 animate-pulse' : 'text-orange-500'}>
+                <span className={secondsLeft <= 10 ? 'text-rose-500 animate-pulse' : 'text-violet-500'}>
                   {secondsLeft} שניות
                 </span>
               </div>
@@ -981,7 +981,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                 <div
                   style={{ width: `${Math.round((secondsLeft / TURN_TIMEOUT_SEC) * 100)}%` }}
                   className={`h-full transition-all duration-1000 ${
-                    secondsLeft <= 10 ? 'bg-rose-500' : 'bg-orange-500'
+                    secondsLeft <= 10 ? 'bg-rose-500' : 'bg-violet-500'
                   }`}
                 />
               </div>
@@ -993,7 +993,7 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                   onClick={() => setInputType('word')}
                   className={`min-h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1 ${
                     inputType === 'word'
-                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-sm'
+                      ? 'bg-white dark:bg-stone-900 text-violet-600 dark:text-violet-400 shadow-sm'
                       : 'text-stone-500'
                   }`}
                 >
@@ -1018,12 +1018,12 @@ export const OnlineScreen: React.FC<OnlineScreenProps> = ({ initialRoomCode, onG
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={inputType === 'word' ? 'בדקו מילה בעברית...' : 'שאלו שאלת כן/לא...'}
-                  className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="flex-1 min-h-12 px-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
                 />
                 <button
                   type="submit"
                   disabled={submittingMove}
-                  className="tap-target px-4 rounded-2xl bg-orange-600 text-white font-bold flex items-center justify-center disabled:opacity-50"
+                  className="tap-target px-4 rounded-2xl bg-violet-600 text-white font-bold flex items-center justify-center disabled:opacity-50"
                 >
                   {submittingMove ? <LoadingSpinner inline size="sm" /> : <Send className="w-4 h-4 rotate-180" />}
                 </button>

@@ -53,8 +53,8 @@ export const CYCLE_CONFIG: Record<Tier, CycleTierConfig> = {
     entryFeeCoins: 0,
     rewardCoins: 100,
     rewardGems: 0,
-    gradient: 'from-orange-500 via-amber-500 to-yellow-500',
-    badge: 'bg-orange-500/15 text-orange-600 dark:text-orange-300 border-orange-500/35',
+    gradient: 'from-violet-500 via-amber-500 to-yellow-500',
+    badge: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/35',
     description: 'תנאים משולבים ודיוק גבוה · 18 ניסיונות',
   },
   master: {
@@ -65,7 +65,7 @@ export const CYCLE_CONFIG: Record<Tier, CycleTierConfig> = {
     entryFeeCoins: 0,
     rewardCoins: 140,
     rewardGems: 2,
-    gradient: 'from-rose-600 via-orange-600 to-amber-500',
+    gradient: 'from-rose-600 via-violet-600 to-amber-500',
     badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35',
     description: 'פסגת האתגר · 20 ניסיונות ופרס גבישים!',
   },
@@ -309,8 +309,8 @@ export interface MultiplayerRoom {
 export type AppTab = 'home' | 'levels' | 'community' | 'online' | 'profile';
 
 export const PRESET_AVATARS: { id: string; emoji: string; label: string; bg: string }[] = [
-  { id: 'owl', emoji: '🦉', label: 'ינשוף חכם', bg: 'from-orange-500 to-amber-600' },
-  { id: 'fox', emoji: '🦊', label: 'שועל חד', bg: 'from-orange-500 to-amber-500' },
+  { id: 'owl', emoji: '🦉', label: 'ינשוף חכם', bg: 'from-violet-500 to-amber-600' },
+  { id: 'fox', emoji: '🦊', label: 'שועל חד', bg: 'from-violet-500 to-amber-500' },
   { id: 'cat', emoji: '🐱', label: 'חתול סקרן', bg: 'from-pink-500 to-rose-500' },
   { id: 'lion', emoji: '🦁', label: 'אריה אמיץ', bg: 'from-amber-500 to-yellow-500' },
   { id: 'octopus', emoji: '🐙', label: 'תמנון אסטרטג', bg: 'from-teal-500 to-rose-600' },

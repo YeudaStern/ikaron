@@ -10,7 +10,7 @@ interface OnboardingModalProps {
 const STEPS = [
   {
     icon: Sparkles,
-    gradient: 'from-orange-500 to-rose-600',
+    gradient: 'from-violet-500 to-rose-600',
     title: 'ברוכים הבאים לעיקרון!',
     subtitle: 'בכל שלב מסתתר כלל לוגי בעברית. המטרה שלכם היא לגלות אותו.',
     bullets: [
@@ -31,7 +31,7 @@ const STEPS = [
   },
   {
     icon: Trophy,
-    gradient: 'from-amber-500 to-orange-600',
+    gradient: 'from-amber-500 to-violet-600',
     title: 'פיצוח, הימורים ותגמולים',
     subtitle: 'חושבים שגיליתם? לחצו "פיצחתי את הכלל!" ונסחו במילים שלכם.',
     bullets: [
@@ -84,7 +84,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
               >
                 <Icon className="w-7 h-7" />
               </div>
-              <div className="text-[11px] font-bold text-orange-500">
+              <div className="text-[11px] font-bold text-violet-500">
                 מדריך מהיר · שלב {stepIdx + 1} מתוך {STEPS.length}
               </div>
               <h2 className="text-xl font-black">{step.title}</h2>
@@ -97,7 +97,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
                   key={i}
                   className="p-3 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 text-xs font-semibold flex items-start gap-2"
                 >
-                  <Brain className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                  <Brain className="w-4 h-4 text-violet-500 shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </div>
               ))}
@@ -108,7 +108,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
                 <span
                   key={i}
                   className={`h-1.5 rounded-full transition-all ${
-                    i === stepIdx ? 'w-6 bg-orange-500' : 'w-1.5 bg-stone-300 dark:bg-stone-700'
+                    i === stepIdx ? 'w-6 bg-violet-500' : 'w-1.5 bg-stone-300 dark:bg-stone-700'
                   }`}
                 />
               ))}
